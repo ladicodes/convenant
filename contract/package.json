@@ -13,6 +13,7 @@
     "build:test": "cargo build-sbf --arch v0 --manifest-path programs/covenant/Cargo.toml --sbf-out-dir target/sbf-v0",
     "verify:expiry": "NODE_OPTIONS=--no-experimental-strip-types TS_NODE_TRANSPILE_ONLY=1 ts-node scripts/devnet-verify-expiry.ts",
     "verify:timely": "NODE_OPTIONS=--no-experimental-strip-types TS_NODE_TRANSPILE_ONLY=1 ts-node scripts/devnet-verify-timely.ts",
+    "verify:deployed": "./scripts/verify-deployed.sh",
     "check": "pnpm lint && pnpm typecheck && cargo fmt --all -- --check && cargo clippy -p covenant --all-targets -- -D warnings && cargo test -p covenant --lib && pnpm test"
   },
   "dependencies": {
