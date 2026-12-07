@@ -1,7 +1,8 @@
 /** Pure SDK checks (no validator): derivations and helpers frontends rely on without a backend. */
 import { PublicKey } from "@solana/web3.js";
 import { expect } from "chai";
-import { PROGRAM_ID, marketAddresses, positionPda } from "../sdk";
+import { PROGRAM_ID, idl, marketAddresses, positionPda } from "../sdk";
+import { decodeCovenantError } from "../sdk/builders";
 
 const CREATOR = new PublicKey("EmxaQmLrYPdsmLzh1cCJ92muz6DCr5LeZ48ZWqsFU51X");
 const b58 = (o: Record<string, PublicKey>) =>
@@ -39,5 +40,63 @@ describe("sdk: PDA derivation matches the deployed devnet accounts", () => {
     const p = positionPda(market, owner);
     expect(p.equals(positionPda(market, CREATOR))).to.equal(false);
     expect(p.equals(positionPda(market, owner))).to.equal(true);
+  });
+});
+
+describe("sdk: decodeCovenantError", () => {
+  it("maps an AnchorError object by its error code", () => {
+    expect(
+      decodeCovenantError({ error: { errorCode: { number: 6023 } } })
+    ).to.include({ code: 6023, name: "AlreadyRedeemed" });
+  });
+
+  it("maps hex custom program errors and Anchor log lines", () => {
+    expect(
+      decodeCovenantError({
+        logs: ["Program X failed: custom program error: 0x179c"],
+      })
+    ).to.include({ code: 6044, name: "ObservationInFuture" });
+    expect(
+      decodeCovenantError({
+        message: "x",
+        logs: ["AnchorError ... Error Number: 6037. Error Message: ..."],
+      })
+    ).to.include({ code: 6037, name: "ObservationNotFirstInWindow" });
+  });
+
+  it("returns the IDL message for program errors", () => {
+    const d = decodeCovenantError({ code: 6016 });
+    expect(d.name).to.equal("ParticipationClosed");
+    expect(d.message).to.be.a("string").and.not.empty;
+  });
+
+  it("maps Anchor framework and SPL Token errors", () => {
+    expect(decodeCovenantError({ code: 2015 }).name).to.equal(
+      "ConstraintTokenOwner"
+    );
+    expect(decodeCovenantError({ code: 3012 }).name).to.equal(
+      "AccountNotInitialized"
+    );
+    expect(decodeCovenantError({ code: 1 }).name).to.equal("InsufficientFunds");
+    expect(
+      decodeCovenantError({
+        logs: ["Program log: Error: owner does not match"],
+      }).name
+    ).to.equal("TokenOwnerMismatch");
+  });
+
+  it("falls back to Unknown with the original text", () => {
+    const d = decodeCovenantError(new Error("Blockhash not found"));
+    expect(d.name).to.equal("Unknown");
+    expect(d.message).to.contain("Blockhash not found");
+  });
+
+  it("knows every program error in the IDL (6000..6044, contiguous)", () => {
+    const codes = idl.errors.map((e) => e.code);
+    expect(codes[0]).to.equal(6000);
+    expect(codes.at(-1)).to.equal(6044);
+    expect(codes).to.deep.equal(codes.map((_, i) => 6000 + i));
+    for (const c of codes)
+      expect(decodeCovenantError({ code: c }).name).to.not.equal("Unknown");
   });
 });
