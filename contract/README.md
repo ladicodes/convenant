@@ -124,6 +124,8 @@ The full frontend guide covers install, wallet signing, market discovery, demo t
 - **No double spending:** duplicate redemption, claim, finalization, release and recovery are rejected. Only accounted amounts move, so tokens sent straight to a vault are never treated as reserve.
 - **Mint policy:** standard SPL Token only. Mints with a freeze authority are rejected, because a frozen vault would block claims.
 
+The full threat model (trust assumptions, 14 threats with their tests or devnet evidence, and the financial invariants) is in [docs/SECURITY.md](docs/SECURITY.md).
+
 Local coverage: 41 LiteSVM integration tests and 12 Rust unit tests, including boundary cases. Manual mutation checks confirmed that removing a critical guard makes tests fail.
 
 ## Known limitations
