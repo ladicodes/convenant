@@ -104,6 +104,8 @@ pnpm verify:expiry --mint=<mint>    # promise-broken lifecycle on devnet
 SOLANA_BIN=<agave-4.x>/bin/solana ./scripts/deploy-devnet.sh   # preflight; --execute deploys or upgrades
 ```
 
+Deployment, upgrades, buffer recovery and authority revocation: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). `pnpm verify:deployed` checks that the on-chain program equals your local build.
+
 ## SDK
 
 `sdk/` is a dependency-light TypeScript SDK for frontends (`@anchor-lang/core` 1.2.0, `@solana/web3.js` 1.98.4, `@solana/spl-token` 0.4.14):
