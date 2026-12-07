@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { short, useClient, utc } from '../lib/store'
 import { fmt } from '../lib/units'
 import { Icon } from '../components/Icon'
 import { PROGRAM_ID, TEST_MINT, explorer, useDevnet } from '../lib/chain'
+
+const DevnetVerify = lazy(() => import('../devnet/DevnetVerify'))
 
 export function Verify() {
   const c = useClient()
@@ -83,10 +85,20 @@ export function Verify() {
           </div>
         </header>
 
+        <Suspense fallback={<p className="muted">Reading devnet guarantees…</p>}>
+          <DevnetVerify />
+        </Suspense>
+
+        <div className="mk-head vf2-demo-h">
+          <div>
+            <h2>Demo guarantees</h2>
+            <span className="muted">The simulated markets used by the rest of the site, checked the same way.</span>
+          </div>
+        </div>
         <div className="vf-grid">
           <section className="pf-card vf-accts">
             <div className="lb-fh">
-              <b>Guarantees</b>
+              <b>Demo guarantees</b>
               <span className="muted">{covered.length}</span>
             </div>
             {covered.map((x) => (

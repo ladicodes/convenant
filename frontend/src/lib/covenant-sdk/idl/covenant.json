@@ -1,0 +1,2176 @@
+{
+  "address": "HnXMqxFnn5NLACF7RWckLhw84kiAnrQ1ZHVdHoMGhdL6",
+  "metadata": {
+    "name": "covenant",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Covenant: creator-funded settlement-deadline guarantees for prediction markets"
+  },
+  "instructions": [
+    {
+      "name": "acquire_sets",
+      "docs": [
+        "Buys `quantity` complete sets (1 YES + 1 NO each) before the participation cutoff."
+      ],
+      "discriminator": [
+        144,
+        112,
+        45,
+        150,
+        95,
+        179,
+        24,
+        11
+      ],
+      "accounts": [
+        {
+          "name": "participant",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "position",
+          "docs": [
+            "Created on first acquisition; never closed, so it cannot be re-initialized."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "participant"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_mint",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "collateral_vault",
+          "writable": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "participant_token_account",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "quantity",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "claim_benefit",
+      "docs": [
+        "Owner claims the deadline benefit from the guarantee vault after expiry (once)."
+      ],
+      "discriminator": [
+        27,
+        73,
+        246,
+        38,
+        132,
+        223,
+        11,
+        71
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          },
+          "relations": [
+            "guarantee",
+            "position"
+          ]
+        },
+        {
+          "name": "guarantee",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  97,
+                  110,
+                  116,
+                  101,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          },
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_mint",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "guarantee_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  97,
+                  110,
+                  116,
+                  101,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner_token_account",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "create_market",
+      "docs": [
+        "Creates a market with immutable terms and atomically funds the full guarantee reserve."
+      ],
+      "discriminator": [
+        103,
+        226,
+        97,
+        235,
+        200,
+        188,
+        251,
+        254
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "collateral_mint",
+          "docs": [
+            "Standard SPL Token mint only (Account<Mint> enforces the legacy token program owner)."
+          ]
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              },
+              {
+                "kind": "arg",
+                "path": "params.market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "guarantee",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  97,
+                  110,
+                  116,
+                  101,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  108,
+                  108,
+                  97,
+                  116,
+                  101,
+                  114,
+                  97,
+                  108,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "guarantee_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  97,
+                  110,
+                  116,
+                  101,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creator_token_account",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "CreateMarketParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "expire",
+      "docs": [
+        "Permissionless: at/after the deadline, marks the market Expired and the guarantee Triggered."
+      ],
+      "discriminator": [
+        243,
+        83,
+        205,
+        58,
+        57,
+        201,
+        247,
+        146
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          },
+          "relations": [
+            "guarantee"
+          ]
+        },
+        {
+          "name": "guarantee",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  97,
+                  110,
+                  116,
+                  101,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          },
+          "relations": [
+            "market"
+          ]
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "finalize",
+      "docs": [
+        "Permissionless: settles from the first authenticated Pyth update in the observation window."
+      ],
+      "discriminator": [
+        171,
+        61,
+        218,
+        56,
+        127,
+        115,
+        12,
+        217
+      ],
+      "accounts": [
+        {
+          "name": "finalizer",
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "price_update"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "recover_excess_reserve",
+      "docs": [
+        "Creator-only, after expiry: recovers reserve not needed for any outstanding claim."
+      ],
+      "discriminator": [
+        41,
+        136,
+        37,
+        56,
+        26,
+        45,
+        5,
+        137
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "signer": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          },
+          "relations": [
+            "guarantee"
+          ]
+        },
+        {
+          "name": "guarantee",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  97,
+                  110,
+                  116,
+                  101,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          },
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "collateral_mint",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "guarantee_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  97,
+                  110,
+                  116,
+                  101,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creator_token_account",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "redeem",
+      "docs": [
+        "Owner redeems underlying collateral from a terminal market (once)."
+      ],
+      "discriminator": [
+        184,
+        12,
+        86,
+        149,
+        70,
+        196,
+        97,
+        225
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          },
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_mint",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "collateral_vault",
+          "writable": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "owner_token_account",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "release_reserve",
+      "docs": [
+        "Permissionless: after finalization, returns the accounted reserve to the creator."
+      ],
+      "discriminator": [
+        170,
+        102,
+        52,
+        144,
+        33,
+        176,
+        41,
+        60
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "signer": true
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.creator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.market_id",
+                "account": "Market"
+              }
+            ]
+          },
+          "relations": [
+            "guarantee"
+          ]
+        },
+        {
+          "name": "guarantee",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  97,
+                  110,
+                  116,
+                  101,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          },
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "collateral_mint",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "guarantee_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  97,
+                  110,
+                  116,
+                  101,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creator_token_account",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Guarantee",
+      "discriminator": [
+        198,
+        16,
+        124,
+        172,
+        230,
+        249,
+        200,
+        37
+      ]
+    },
+    {
+      "name": "Market",
+      "discriminator": [
+        219,
+        190,
+        213,
+        55,
+        0,
+        227,
+        198,
+        154
+      ]
+    },
+    {
+      "name": "Position",
+      "discriminator": [
+        170,
+        188,
+        143,
+        228,
+        122,
+        64,
+        247,
+        208
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "BenefitClaimed",
+      "discriminator": [
+        195,
+        3,
+        84,
+        2,
+        122,
+        138,
+        129,
+        95
+      ]
+    },
+    {
+      "name": "CollateralRedeemed",
+      "discriminator": [
+        247,
+        125,
+        175,
+        32,
+        74,
+        19,
+        85,
+        113
+      ]
+    },
+    {
+      "name": "ExcessReserveRecovered",
+      "discriminator": [
+        139,
+        254,
+        84,
+        254,
+        48,
+        7,
+        89,
+        191
+      ]
+    },
+    {
+      "name": "MarketCreated",
+      "discriminator": [
+        88,
+        184,
+        130,
+        231,
+        226,
+        84,
+        6,
+        58
+      ]
+    },
+    {
+      "name": "MarketExpired",
+      "discriminator": [
+        228,
+        124,
+        242,
+        206,
+        11,
+        206,
+        69,
+        177
+      ]
+    },
+    {
+      "name": "MarketFinalized",
+      "discriminator": [
+        83,
+        62,
+        66,
+        204,
+        37,
+        76,
+        234,
+        179
+      ]
+    },
+    {
+      "name": "ReserveReleased",
+      "discriminator": [
+        155,
+        224,
+        78,
+        183,
+        56,
+        98,
+        13,
+        147
+      ]
+    },
+    {
+      "name": "SetsAcquired",
+      "discriminator": [
+        231,
+        19,
+        51,
+        149,
+        247,
+        121,
+        46,
+        201
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "InvalidCostPerSet",
+      "msg": "Cost per complete set must be positive"
+    },
+    {
+      "code": 6001,
+      "name": "CostPerSetNotEven",
+      "msg": "Cost per complete set must be even so each outcome unit refunds exactly half"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidMaxSets",
+      "msg": "Maximum set capacity must be positive"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidBenefitPerUnit",
+      "msg": "Compensation per outcome unit must be positive"
+    },
+    {
+      "code": 6004,
+      "name": "InvalidThresholdPrice",
+      "msg": "Threshold price must be positive"
+    },
+    {
+      "code": 6005,
+      "name": "InvalidThresholdExpo",
+      "msg": "Threshold exponent out of supported range"
+    },
+    {
+      "code": 6006,
+      "name": "InvalidConfidenceBound",
+      "msg": "Confidence bound must be between 1 and 10000 basis points"
+    },
+    {
+      "code": 6007,
+      "name": "CutoffNotInFuture",
+      "msg": "Participation cutoff must be in the future"
+    },
+    {
+      "code": 6008,
+      "name": "InvalidTimeline",
+      "msg": "Required ordering: cutoff <= observation start < observation end <= settlement deadline"
+    },
+    {
+      "code": 6009,
+      "name": "IncorrectReserveAmount",
+      "msg": "Stated reserve does not equal the required reserve 2 x max_sets x benefit_per_unit"
+    },
+    {
+      "code": 6010,
+      "name": "InsufficientCreatorFunds",
+      "msg": "Creator token balance is insufficient to fund the guarantee reserve"
+    },
+    {
+      "code": 6011,
+      "name": "ReserveFundingMismatch",
+      "msg": "Guarantee vault balance does not match the required reserve after funding"
+    },
+    {
+      "code": 6012,
+      "name": "ArithmeticOverflow",
+      "msg": "Arithmetic overflow"
+    },
+    {
+      "code": 6013,
+      "name": "InsufficientParticipantFunds",
+      "msg": "Participant token balance is insufficient"
+    },
+    {
+      "code": 6014,
+      "name": "ZeroQuantity",
+      "msg": "Quantity must be positive"
+    },
+    {
+      "code": 6015,
+      "name": "MarketNotOpen",
+      "msg": "Market is not open"
+    },
+    {
+      "code": 6016,
+      "name": "ParticipationClosed",
+      "msg": "Participation cutoff has passed"
+    },
+    {
+      "code": 6017,
+      "name": "CapacityExceeded",
+      "msg": "Acquisition would exceed maximum market capacity"
+    },
+    {
+      "code": 6018,
+      "name": "DeadlineNotReached",
+      "msg": "Settlement deadline has not been reached"
+    },
+    {
+      "code": 6019,
+      "name": "MarketAlreadyFinalized",
+      "msg": "Market is already finalized"
+    },
+    {
+      "code": 6020,
+      "name": "MarketAlreadyExpired",
+      "msg": "Market is already expired"
+    },
+    {
+      "code": 6021,
+      "name": "GuaranteeNotActive",
+      "msg": "Guarantee is not active"
+    },
+    {
+      "code": 6022,
+      "name": "MarketNotTerminal",
+      "msg": "Market is not in a terminal state"
+    },
+    {
+      "code": 6023,
+      "name": "AlreadyRedeemed",
+      "msg": "Position collateral already redeemed"
+    },
+    {
+      "code": 6024,
+      "name": "NothingToRedeem",
+      "msg": "Position has nothing to redeem"
+    },
+    {
+      "code": 6025,
+      "name": "MarketNotExpired",
+      "msg": "Market is not expired"
+    },
+    {
+      "code": 6026,
+      "name": "GuaranteeNotTriggered",
+      "msg": "Guarantee is not triggered"
+    },
+    {
+      "code": 6027,
+      "name": "BenefitAlreadyClaimed",
+      "msg": "Compensation already claimed"
+    },
+    {
+      "code": 6028,
+      "name": "NoEligibleUnits",
+      "msg": "Position has no eligible units"
+    },
+    {
+      "code": 6029,
+      "name": "ReserveExhausted",
+      "msg": "Claim would exceed the funded reserve"
+    },
+    {
+      "code": 6030,
+      "name": "OutcomeNotSet",
+      "msg": "Finalized market has no recorded outcome"
+    },
+    {
+      "code": 6031,
+      "name": "MintHasFreezeAuthority",
+      "msg": "Collateral mint has an active freeze authority"
+    },
+    {
+      "code": 6032,
+      "name": "SettlementDeadlinePassed",
+      "msg": "Settlement deadline has passed; market can only expire"
+    },
+    {
+      "code": 6033,
+      "name": "PriceNotFullyVerified",
+      "msg": "Price update is not fully verified"
+    },
+    {
+      "code": 6034,
+      "name": "OracleFeedMismatch",
+      "msg": "Price update feed does not match the committed feed"
+    },
+    {
+      "code": 6035,
+      "name": "ObservationBeforeWindow",
+      "msg": "Observation published before the observation window"
+    },
+    {
+      "code": 6036,
+      "name": "ObservationAfterWindow",
+      "msg": "Observation published after the observation window"
+    },
+    {
+      "code": 6037,
+      "name": "ObservationNotFirstInWindow",
+      "msg": "Observation is not the first update at or after observation start"
+    },
+    {
+      "code": 6038,
+      "name": "InvalidOraclePrice",
+      "msg": "Oracle price must be positive"
+    },
+    {
+      "code": 6039,
+      "name": "InvalidOracleExponent",
+      "msg": "Oracle exponent out of supported range"
+    },
+    {
+      "code": 6040,
+      "name": "OracleConfidenceTooWide",
+      "msg": "Oracle confidence interval exceeds the committed bound"
+    },
+    {
+      "code": 6041,
+      "name": "MarketNotFinalized",
+      "msg": "Market is not finalized"
+    },
+    {
+      "code": 6042,
+      "name": "NoExcessReserve",
+      "msg": "No excess reserve available to recover"
+    },
+    {
+      "code": 6043,
+      "name": "ReserveAccountingViolation",
+      "msg": "Guarantee accounting invariant violated"
+    },
+    {
+      "code": 6044,
+      "name": "ObservationInFuture",
+      "msg": "Oracle publish time is too far ahead of the cluster clock"
+    }
+  ],
+  "types": [
+    {
+      "name": "BenefitClaimed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "eligible_units",
+            "type": "u64"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "guarantee_total_claimed",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CollateralRedeemed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "expired_path",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CreateMarketParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market_id",
+            "type": "u64"
+          },
+          {
+            "name": "oracle_feed_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "threshold_price",
+            "type": "i64"
+          },
+          {
+            "name": "threshold_expo",
+            "type": "i32"
+          },
+          {
+            "name": "max_confidence_bps",
+            "type": "u16"
+          },
+          {
+            "name": "participation_cutoff",
+            "type": "i64"
+          },
+          {
+            "name": "observation_start",
+            "type": "i64"
+          },
+          {
+            "name": "observation_end",
+            "type": "i64"
+          },
+          {
+            "name": "settlement_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "cost_per_set",
+            "type": "u64"
+          },
+          {
+            "name": "max_sets",
+            "type": "u64"
+          },
+          {
+            "name": "benefit_per_unit",
+            "type": "u64"
+          },
+          {
+            "name": "expected_reserve",
+            "docs": [
+              "Creator's explicit acknowledgement of the reserve to be debited; must equal 2 x N x B."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ExcessReserveRecovered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "outstanding_liability",
+            "type": "u64"
+          },
+          {
+            "name": "total_released",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Guarantee",
+      "docs": [
+        "PDA: [\"guarantee\", market]. Authority of the guarantee vault."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault",
+            "docs": [
+              "PDA token account [\"guarantee_vault\", market], authority = this guarantee PDA."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "benefit_per_unit",
+            "docs": [
+              "Compensation per eligible outcome unit (YES or NO), collateral base units."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "required_reserve",
+            "docs": [
+              "2 x max_sets x benefit_per_unit."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "funded_reserve",
+            "type": "u64"
+          },
+          {
+            "name": "total_claimed",
+            "type": "u64"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "GuaranteeStatus"
+              }
+            }
+          },
+          {
+            "name": "triggered_at",
+            "type": "i64"
+          },
+          {
+            "name": "released_amount",
+            "docs": [
+              "Reserve release metadata (Task 2 `release_reserve`)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "released_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "vault_bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GuaranteeStatus",
+      "docs": [
+        "One-way: Active -> Released (timely finalization, Task 2) | Triggered (expiry)."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Active"
+          },
+          {
+            "name": "Released"
+          },
+          {
+            "name": "Triggered"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Market",
+      "docs": [
+        "PDA: [\"market\", creator, market_id.to_le_bytes()]. Constant size; all terms immutable after creation."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "market_id",
+            "type": "u64"
+          },
+          {
+            "name": "collateral_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "collateral_vault",
+            "docs": [
+              "PDA token account [\"collateral_vault\", market], authority = this market PDA."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "guarantee",
+            "docs": [
+              "PDA [\"guarantee\", market]."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "oracle_feed_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "threshold_price",
+            "type": "i64"
+          },
+          {
+            "name": "threshold_expo",
+            "type": "i32"
+          },
+          {
+            "name": "max_confidence_bps",
+            "type": "u16"
+          },
+          {
+            "name": "participation_cutoff",
+            "type": "i64"
+          },
+          {
+            "name": "observation_start",
+            "type": "i64"
+          },
+          {
+            "name": "observation_end",
+            "type": "i64"
+          },
+          {
+            "name": "settlement_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "cost_per_set",
+            "type": "u64"
+          },
+          {
+            "name": "max_sets",
+            "type": "u64"
+          },
+          {
+            "name": "issued_sets",
+            "type": "u64"
+          },
+          {
+            "name": "collateral_redeemed",
+            "docs": [
+              "Total collateral paid out of the collateral vault by `redeem`."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "MarketStatus"
+              }
+            }
+          },
+          {
+            "name": "outcome",
+            "type": {
+              "defined": {
+                "name": "Outcome"
+              }
+            }
+          },
+          {
+            "name": "settlement",
+            "type": {
+              "defined": {
+                "name": "SettlementEvidence"
+              }
+            }
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "expired_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "collateral_vault_bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "market_id",
+            "type": "u64"
+          },
+          {
+            "name": "collateral_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "cost_per_set",
+            "type": "u64"
+          },
+          {
+            "name": "max_sets",
+            "type": "u64"
+          },
+          {
+            "name": "benefit_per_unit",
+            "type": "u64"
+          },
+          {
+            "name": "reserve_funded",
+            "type": "u64"
+          },
+          {
+            "name": "participation_cutoff",
+            "type": "i64"
+          },
+          {
+            "name": "settlement_deadline",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketExpired",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "caller",
+            "type": "pubkey"
+          },
+          {
+            "name": "expired_at",
+            "type": "i64"
+          },
+          {
+            "name": "issued_sets",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketFinalized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "finalizer",
+            "type": "pubkey"
+          },
+          {
+            "name": "outcome_yes",
+            "type": "bool"
+          },
+          {
+            "name": "price_update",
+            "type": "pubkey"
+          },
+          {
+            "name": "price",
+            "type": "i64"
+          },
+          {
+            "name": "conf",
+            "type": "u64"
+          },
+          {
+            "name": "expo",
+            "type": "i32"
+          },
+          {
+            "name": "publish_time",
+            "type": "i64"
+          },
+          {
+            "name": "prev_publish_time",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketStatus",
+      "docs": [
+        "Stored lifecycle. `LOCKED` is derived (Open && now >= participation_cutoff), never stored.",
+        "Transitions are one-way: Open -> Finalized | Expired."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Open"
+          },
+          {
+            "name": "Finalized"
+          },
+          {
+            "name": "Expired"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Outcome",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Undecided"
+          },
+          {
+            "name": "Yes"
+          },
+          {
+            "name": "No"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Position",
+      "docs": [
+        "PDA: [\"position\", market, owner]. One per participant per market; owner-bound, non-transferable."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "yes_units",
+            "type": "u64"
+          },
+          {
+            "name": "no_units",
+            "type": "u64"
+          },
+          {
+            "name": "collateral_deposited",
+            "type": "u64"
+          },
+          {
+            "name": "collateral_redeemed",
+            "type": "bool"
+          },
+          {
+            "name": "redeemed_amount",
+            "type": "u64"
+          },
+          {
+            "name": "compensation_claimed",
+            "type": "bool"
+          },
+          {
+            "name": "compensation_amount",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PriceFeedMessage",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feed_id",
+            "docs": [
+              "`FeedId` but avoid the type alias because of compatibility issues with Anchor's `idl-build` feature."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "price",
+            "type": "i64"
+          },
+          {
+            "name": "conf",
+            "type": "u64"
+          },
+          {
+            "name": "exponent",
+            "type": "i32"
+          },
+          {
+            "name": "publish_time",
+            "docs": [
+              "The timestamp of this price update in seconds"
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "prev_publish_time",
+            "docs": [
+              "The timestamp of the previous price update. This field is intended to allow users to",
+              "identify the single unique price update for any moment in time:",
+              "for any time t, the unique update is the one such that prev_publish_time < t <= publish_time.",
+              "",
+              "Note that there may not be such an update while we are migrating to the new message-sending logic,",
+              "as some price updates on pythnet may not be sent to other chains (because the message-sending",
+              "logic may not have triggered). We can solve this problem by making the message-sending mandatory",
+              "(which we can do once publishers have migrated over).",
+              "",
+              "Additionally, this field may be equal to publish_time if the message is sent on a slot where",
+              "where the aggregation was unsuccesful. This problem will go away once all publishers have",
+              "migrated over to a recent version of pyth-agent."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "ema_price",
+            "type": "i64"
+          },
+          {
+            "name": "ema_conf",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PriceUpdateV2",
+      "docs": [
+        "A price update account. This account is used by the Pyth Receiver program to store a verified price update from a Pyth price feed.",
+        "It contains:",
+        "- `write_authority`: The write authority for this account. This authority can close this account to reclaim rent or update the account to contain a different price update.",
+        "- `verification_level`: The [`VerificationLevel`] of this price update. This represents how many Wormhole guardian signatures have been verified for this price update.",
+        "- `price_message`: The actual price update.",
+        "- `posted_slot`: The slot at which this price update was posted."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "write_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "verification_level",
+            "type": {
+              "defined": {
+                "name": "VerificationLevel"
+              }
+            }
+          },
+          {
+            "name": "price_message",
+            "type": {
+              "defined": {
+                "name": "PriceFeedMessage"
+              }
+            }
+          },
+          {
+            "name": "posted_slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReserveReleased",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SetsAcquired",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "quantity",
+            "type": "u64"
+          },
+          {
+            "name": "collateral_paid",
+            "type": "u64"
+          },
+          {
+            "name": "position_yes_units",
+            "type": "u64"
+          },
+          {
+            "name": "position_no_units",
+            "type": "u64"
+          },
+          {
+            "name": "market_issued_sets",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SettlementEvidence",
+      "docs": [
+        "Authenticated oracle observation that finalized the market.",
+        "Written only by the Task 2 `finalize` instruction; zeroed until then."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "price_update",
+            "docs": [
+              "Pyth `PriceUpdateV2` account that supplied the observation."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "price",
+            "type": "i64"
+          },
+          {
+            "name": "conf",
+            "type": "u64"
+          },
+          {
+            "name": "expo",
+            "type": "i32"
+          },
+          {
+            "name": "publish_time",
+            "type": "i64"
+          },
+          {
+            "name": "prev_publish_time",
+            "docs": [
+              "Authenticated predecessor timestamp; prev_publish_time < observation_start <= publish_time."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "finalizer",
+            "docs": [
+              "Permissionless caller that submitted the evidence."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "finalized_at",
+            "type": "i64"
+          },
+          {
+            "name": "finalized_slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VerificationLevel",
+      "docs": [
+        "Pyth price updates are bridged to all blockchains via Wormhole.",
+        "Using the price updates on another chain requires verifying the signatures of the Wormhole guardians.",
+        "The usual process is to check the signatures for two thirds of the total number of guardians, but this can be cumbersome on Solana because of the transaction size limits,",
+        "so we also allow for partial verification.",
+        "",
+        "This enum represents how much a price update has been verified:",
+        "- If `Full`, we have verified the signatures for two thirds of the current guardians.",
+        "- If `Partial`, only `num_signatures` guardian signatures have been checked.",
+        "",
+        "# Warning",
+        "Using partially verified price updates is dangerous, as it lowers the threshold of guardians that need to collude to produce a malicious price update."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Partial",
+            "fields": [
+              {
+                "name": "num_signatures",
+                "type": "u8"
+              }
+            ]
+          },
+          {
+            "name": "Full"
+          }
+        ]
+      }
+    }
+  ]
+}

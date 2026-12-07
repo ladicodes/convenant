@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { lazy, Suspense, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { useClient } from '../lib/store'
@@ -6,6 +6,8 @@ import { MarketCard } from '../components/MarketCard'
 import { Featured } from '../components/Featured'
 import { CreatorRow } from '../components/CreatorRow'
 import { useNow, useReveal } from '../components/ui'
+
+const DevnetMarkets = lazy(() => import('../devnet/DevnetMarkets'))
 
 const FILTERS = ['All', 'Protected', 'Open', 'Settled'] as const
 type F = (typeof FILTERS)[number]
@@ -37,6 +39,9 @@ export function Markets() {
     <main ref={ref} className="page mk-page">
       <div className="mk-wrap">
         <Featured />
+        <Suspense fallback={<p className="muted">Reading devnet…</p>}>
+          <DevnetMarkets />
+        </Suspense>
         <CreatorRow />
 
         <div className="mk-head">

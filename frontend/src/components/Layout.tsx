@@ -9,6 +9,7 @@ import { useNow } from './ui'
 import { Mark } from './CreatorRow'
 import { Icon } from './Icon'
 import { PROGRAM_ID, explorer } from '../lib/chain'
+import { WALLET_APPS, balances, connectWallet, detected, disconnectWallet, fmtTest, restoreWallet, useDevWallet } from '../lib/wallet'
 
 const marketLabel = (m: Market) => `${m.question.split(' ')[0]} > ${m.strike.replace(/\.00$/, '')}`
 
@@ -102,7 +103,65 @@ function Wallet() {
     }
   }, [open])
 
+  const dw = useDevWallet()
+  const [bal, setBal] = useState<{ sol: number; test: bigint } | null>(null)
+  useEffect(() => {
+    if (!dw.address) return setBal(null)
+    let alive = true
+    balances(dw.address)
+      .then((b) => alive && setBal(b))
+      .catch(() => alive && setBal(null))
+    return () => {
+      alive = false
+    }
+  }, [dw.address, dw.tick])
+
   const other: Role = role === 'trader' ? 'creator' : 'trader'
+
+  if (dw.address)
+    return (
+      <div className="wallet" ref={box}>
+        <button className="nav-bal" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu">
+          <span className="num">{bal ? fmtTest(bal.test) : '…'}</span>
+          <span className="nav-unit">TEST</span>
+          <span className="nav-caret" aria-hidden>▾</span>
+        </button>
+        <button className="nav-addr" onClick={() => setOpen((o) => !o)} aria-label="Wallet menu">
+          <span className="nav-av real">{dw.address[0]}</span>
+          <span className="mono">{short(dw.address)}</span>
+        </button>
+        {open && (
+          <div className="wallet-pop panel" role="menu">
+            <div className="label" style={{ marginBottom: 10 }}>
+              {dw.name} · devnet
+            </div>
+            <a className="wallet-opt" href={explorer(dw.address)} target="_blank" rel="noreferrer">
+              <span className="wdot trader" />
+              <span>
+                <b>{short(dw.address, 6)}</b>
+                <span className="mono muted">{bal ? `${bal.sol.toFixed(3)} SOL` : '…'}</span>
+              </span>
+              <span className="num">{bal ? fmtTest(bal.test) : '…'}</span>
+            </a>
+            <div className="wallet-actions">
+              <Link className="btn btn-sm" to="/markets" onClick={() => setOpen(false)}>
+                Devnet markets
+              </Link>
+              <button
+                className="btn btn-sm"
+                onClick={() => {
+                  disconnectWallet()
+                  setOpen(false)
+                }}
+              >
+                Disconnect
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    )
+
   return (
     <div className="wallet" ref={box}>
       <button
@@ -197,23 +256,14 @@ function Wallet() {
   )
 }
 
-// Solana wallets. `probe` reads the object each extension injects, to mark installed ones.
-const WALLET_APPS: { name: string; k: string; probe: (w: any) => unknown }[] = [
-  { name: 'Phantom', k: 'P', probe: (w) => w.phantom?.solana },
-  { name: 'Solflare', k: 'S', probe: (w) => w.solflare },
-  { name: 'Backpack', k: 'B', probe: (w) => w.backpack },
-  { name: 'Glow', k: 'G', probe: (w) => w.glowSolana },
-  { name: 'Coinbase Wallet', k: 'C', probe: (w) => w.coinbaseSolana },
-  { name: 'OKX Wallet', k: 'O', probe: (w) => w.okxwallet?.solana },
-  { name: 'Magic Eden', k: 'M', probe: (w) => w.magicEden?.solana },
-  { name: 'Trust Wallet', k: 'T', probe: (w) => w.trustwallet?.solana },
-  { name: 'Exodus', k: 'E', probe: (w) => w.exodus?.solana },
-  { name: 'Ledger', k: 'L', probe: () => false },
-]
-
-/** Sign-in modal. Demo wallets work now; browser wallets unlock when the program is on devnet. */
+/** Sign-in modal. Demo wallets drive the simulated markets; browser wallets sign real devnet transactions. */
 function SignIn({ onClose, onPick }: { onClose: () => void; onPick: (r: Role) => void }) {
   const c = useClient()
+  const dw = useDevWallet()
+  const [trying, setTrying] = useState<string | null>(null)
+  useEffect(() => {
+    if (dw.address) onClose()
+  }, [dw.address, onClose])
   const first = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     first.current?.focus()
@@ -268,22 +318,32 @@ function SignIn({ onClose, onPick }: { onClose: () => void; onPick: (r: Role) =>
             </button>
             <div className="si-list">
               {WALLET_APPS.map((w) => {
-                const found = typeof window !== 'undefined' && !!w.probe(window as any)
+                const found = detected(w.name)
                 return (
-                  <button key={w.name} className="si-opt" disabled title="Available once the program is on devnet">
+                  <button
+                    key={w.name}
+                    className="si-opt"
+                    disabled={!found || dw.busy}
+                    title={found ? `Connect ${w.name} on devnet` : `${w.name} is not installed in this browser`}
+                    onClick={() => {
+                      setTrying(w.name)
+                      connectWallet(w.name)
+                    }}
+                  >
                     <span className="si-ico app">{w.k}</span>
                     <span className="si-txt">
                       <b>{w.name}</b>
                       {found && <span className="mono ok-text">detected</span>}
                     </span>
-                    <span className="tag">Devnet soon</span>
+                    <span className="tag">{dw.busy && trying === w.name ? 'Connecting…' : found ? 'Devnet' : 'Not installed'}</span>
                   </button>
                 )
               })}
             </div>
+            {dw.error && <p className="late-text si-err">{dw.error}</p>}
             <div className="si-note">
               <span className="live-dot" />
-              <span>No wallet yet? Google will create one for you, no seed phrase. Until devnet ships, use a demo wallet.</span>
+              <span>Set your wallet to devnet. You need a little devnet SOL for fees and TEST tokens from the deployer. No wallet? Use a demo wallet on the left.</span>
             </div>
           </section>
         </div>
@@ -366,6 +426,9 @@ function Footer() {
 }
 
 export function Layout() {
+  useEffect(() => {
+    restoreWallet()
+  }, [])
   const [role, setRole] = useState<Role>('trader')
   const { pathname } = useLocation()
   useEffect(() => {

@@ -1,0 +1,208 @@
+/**
+ * Real Covenant program on devnet: decode accounts with the contract's IDL and send instructions
+ * built by its SDK, signed by the connected browser wallet. Loaded lazily so the landing page stays light.
+ */
+import { AnchorProvider, Program } from '@anchor-lang/core'
+import { Connection, Keypair, PublicKey, Transaction, type TransactionInstruction } from '@solana/web3.js'
+import { idl, marketPhase, type Covenant, type MarketPhase } from './covenant-sdk/index'
+import {
+  buildAcquireSetsIx,
+  buildClaimBenefitIx,
+  buildExpireIx,
+  buildRecoverExcessReserveIx,
+  buildRedeemIx,
+  buildReleaseReserveIx,
+  decodeCovenantError,
+  type MarketRef,
+} from './covenant-sdk/builders'
+import { RPC_URL } from './chain'
+import { getProvider } from './wallet'
+
+export const conn = new Connection(RPC_URL, 'confirmed')
+const readOnly = Keypair.generate()
+const program = new Program<Covenant>(
+  idl as Covenant,
+  new AnchorProvider(
+    conn,
+    {
+      publicKey: readOnly.publicKey,
+      signTransaction: async (t: unknown) => t,
+      signAllTransactions: async (t: unknown) => t,
+    } as never,
+    { commitment: 'confirmed' },
+  ),
+)
+
+const FEEDS: Record<string, string> = {
+  ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d: 'SOL',
+  e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43: 'BTC',
+  ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace: 'ETH',
+}
+
+const big = (v: { toString(): string }) => BigInt(v.toString())
+const hex = (a: number[]) => a.map((b) => b.toString(16).padStart(2, '0')).join('')
+const key = (o: object) => Object.keys(o)[0]
+
+export type ChainMarket = {
+  address: string
+  ref: MarketRef
+  creator: string
+  marketId: bigint
+  asset: string
+  question: string
+  threshold: number
+  phase: MarketPhase
+  outcome: 'undecided' | 'yes' | 'no'
+  cutoff: number
+  observationStart: number
+  observationEnd: number
+  deadline: number
+  costPerSet: bigint
+  maxSets: bigint
+  issuedSets: bigint
+  guarantee: string
+  benefitPerUnit: bigint
+  requiredReserve: bigint
+  fundedReserve: bigint
+  totalClaimed: bigint
+  releasedAmount: bigint
+  guaranteeStatus: 'active' | 'released' | 'triggered'
+  collateralVault: string
+  guaranteeVault: string
+  settlementPrice: number | null
+}
+
+export type ChainPosition = {
+  yes: bigint
+  no: bigint
+  deposited: bigint
+  redeemed: boolean
+  redeemedAmount: bigint
+  claimed: boolean
+  compensation: bigint
+}
+
+const utcShort = (s: number) =>
+  new Date(s * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' })
+
+/** All markets the program owns, with their guarantees, phased by cluster time (never the browser clock). */
+export async function loadMarkets(): Promise<{ now: number; markets: ChainMarket[] }> {
+  const [slot, markets, guarantees] = await Promise.all([
+    conn.getSlot(),
+    program.account.market.all(),
+    program.account.guarantee.all(),
+  ])
+  const now = (await conn.getBlockTime(slot)) ?? Math.floor(Date.now() / 1000)
+  const gBy = new Map(guarantees.map((g) => [g.publicKey.toBase58(), g.account]))
+  const out: ChainMarket[] = []
+  for (const { publicKey, account: m } of markets) {
+    const g = gBy.get(m.guarantee.toBase58())
+    if (!g) continue
+    const asset = FEEDS[hex(m.oracleFeedId as number[])] ?? 'Asset'
+    const threshold = Number(big(m.thresholdPrice)) * 10 ** m.thresholdExpo
+    const s = m.settlement as { price?: { toString(): string }; expo?: number } | null
+    out.push({
+      address: publicKey.toBase58(),
+      ref: { creator: m.creator, marketId: big(m.marketId), collateralMint: m.collateralMint },
+      creator: m.creator.toBase58(),
+      marketId: big(m.marketId),
+      asset,
+      threshold,
+      question: `${asset} at or above $${threshold.toLocaleString('en-US', { minimumFractionDigits: 2 })} at ${utcShort(Number(big(m.observationStart)))} UTC?`,
+      phase: marketPhase(m, BigInt(now)),
+      outcome: key(m.outcome) as ChainMarket['outcome'],
+      cutoff: Number(big(m.participationCutoff)),
+      observationStart: Number(big(m.observationStart)),
+      observationEnd: Number(big(m.observationEnd)),
+      deadline: Number(big(m.settlementDeadline)),
+      costPerSet: big(m.costPerSet),
+      maxSets: big(m.maxSets),
+      issuedSets: big(m.issuedSets),
+      guarantee: m.guarantee.toBase58(),
+      benefitPerUnit: big(g.benefitPerUnit),
+      requiredReserve: big(g.requiredReserve),
+      fundedReserve: big(g.fundedReserve),
+      totalClaimed: big(g.totalClaimed),
+      releasedAmount: big(g.releasedAmount),
+      guaranteeStatus: key(g.status) as ChainMarket['guaranteeStatus'],
+      collateralVault: m.collateralVault.toBase58(),
+      guaranteeVault: g.vault.toBase58(),
+      settlementPrice: key(m.status) === 'finalized' && s?.price && typeof s.expo === 'number' ? Number(big(s.price)) * 10 ** s.expo : null,
+    })
+  }
+  const order: Record<MarketPhase, number> = { OPEN: 0, EXPIRABLE: 1, LOCKED: 2, EXPIRED: 3, FINALIZED: 4 }
+  out.sort((a, b) => order[a.phase] - order[b.phase] || b.deadline - a.deadline)
+  return { now, markets: out }
+}
+
+export async function loadPosition(market: string, owner: string): Promise<ChainPosition | null> {
+  const [pda] = PublicKey.findProgramAddressSync(
+    [Buffer.from('position'), new PublicKey(market).toBuffer(), new PublicKey(owner).toBuffer()],
+    program.programId,
+  )
+  const p = await program.account.position.fetchNullable(pda)
+  if (!p) return null
+  return {
+    yes: big(p.yesUnits),
+    no: big(p.noUnits),
+    deposited: big(p.collateralDeposited),
+    redeemed: p.collateralRedeemed,
+    redeemedAmount: big(p.redeemedAmount),
+    claimed: p.compensationClaimed,
+    compensation: big(p.compensationAmount),
+  }
+}
+
+export async function tokenBalance(account: string): Promise<bigint> {
+  try {
+    const b = await conn.getTokenAccountBalance(new PublicKey(account))
+    return BigInt(b.value.amount)
+  } catch {
+    return 0n
+  }
+}
+
+export type Action = 'acquire' | 'expire' | 'redeem' | 'claim' | 'release' | 'recover'
+export const IX_NAME: Record<Action, string> = {
+  acquire: 'acquire_sets',
+  expire: 'expire',
+  redeem: 'redeem',
+  claim: 'claim_benefit',
+  release: 'release_reserve',
+  recover: 'recover_excess_reserve',
+}
+
+export type ChainTx = { ix: string; ok: boolean; sig?: string; error?: string; at: number }
+
+/** Builds the instruction with the contract SDK, has the wallet sign it, sends it and waits for confirmation. */
+export async function send(action: Action, m: ChainMarket, owner: string, quantity = 1n): Promise<ChainTx> {
+  const at = Date.now()
+  const w = getProvider()
+  if (!w) return { ix: IX_NAME[action], ok: false, error: 'Connect a wallet first.', at }
+  const who = new PublicKey(owner)
+  try {
+    let ix: TransactionInstruction
+    if (action === 'acquire') ix = await buildAcquireSetsIx(program, m.ref, who, quantity)
+    else if (action === 'expire') ix = await buildExpireIx(program, m.ref, who)
+    else if (action === 'redeem') ix = await buildRedeemIx(program, m.ref, who)
+    else if (action === 'claim') ix = await buildClaimBenefitIx(program, m.ref, who)
+    else if (action === 'release') ix = await buildReleaseReserveIx(program, m.ref, who)
+    else ix = await buildRecoverExcessReserveIx(program, m.ref)
+    const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash()
+    const tx = new Transaction({ feePayer: who, blockhash, lastValidBlockHeight }).add(ix)
+    const signed = await w.signTransaction(tx)
+    const sig = await conn.sendRawTransaction(signed.serialize())
+    const res = await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed')
+    if (res.value.err) {
+      const logs = (await conn.getTransaction(sig, { maxSupportedTransactionVersion: 0 }))?.meta?.logMessages ?? []
+      const d = decodeCovenantError({ logs })
+      return { ix: IX_NAME[action], ok: false, sig, error: d.message ? `${d.name}: ${d.message}` : d.name, at }
+    }
+    return { ix: IX_NAME[action], ok: true, sig, at }
+  } catch (e) {
+    const msg = (e as Error)?.message ?? ''
+    if (/reject|denied|cancel/i.test(msg)) return { ix: IX_NAME[action], ok: false, error: 'You declined in the wallet.', at }
+    const d = decodeCovenantError(e)
+    return { ix: IX_NAME[action], ok: false, error: d.message ? `${d.name}: ${d.message}` : d.name === 'Unknown' ? msg : d.name, at }
+  }
+}

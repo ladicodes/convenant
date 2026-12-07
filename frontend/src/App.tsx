@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { Landing } from './pages/Landing'
@@ -10,6 +11,8 @@ import { Creators } from './pages/Creators'
 import { NotFound } from './pages/NotFound'
 import { Leaderboard } from './pages/Leaderboard'
 import { Blinks } from './pages/Blinks'
+
+const DevnetMarket = lazy(() => import('./devnet/DevnetMarket'))
 
 export default function App() {
   return (
@@ -24,6 +27,14 @@ export default function App() {
         <Route path="creators" element={<Creators />} />
         <Route path="leaderboard" element={<Leaderboard />} />
         <Route path="blinks" element={<Blinks />} />
+        <Route
+          path="devnet/:address"
+          element={
+            <Suspense fallback={<main className="page mk-wrap muted">Loading devnet…</main>}>
+              <DevnetMarket />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
