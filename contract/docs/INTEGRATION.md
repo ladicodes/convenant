@@ -240,4 +240,6 @@ Market `8LgSGAP4Ad4oVikoVm2HHoFn13zZLm2hV8koHqDvSPwF`. Balances: creator 2158.00
 
 **Oracle rules** (`finalize`, in order): owner = Pyth receiver plus discriminator (Anchor). Verification level Full (6033). Feed matches (6034). `observation_start ≤ publish_time ≤ observation_end` (6035/6036). `publish_time ≤ cluster clock + 30 s` (6044). `prev_publish_time < observation_start` (6037), which selects the unique first update at or after the window opens. Price > 0 (6038). Exponent in [−18, 0] (6039). `conf × 10000 ≤ max_confidence_bps × price` (6040). YES iff `price·10^expo ≥ threshold·10^threshold_expo`, using exact integer exponent alignment.
 
+Why exactly one update qualifies, and how the 30 s bound was chosen: [ORACLE.md](ORACLE.md).
+
 **Error codes:** 6000–6044 are stable and append-only. See `errors` in the IDL. 6044 `ObservationInFuture` was added with the upgrade.
