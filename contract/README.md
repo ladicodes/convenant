@@ -84,7 +84,7 @@ Every step, including the rejected attack transactions, is listed in [docs/INTEG
 
 ## Local setup
 
-Prerequisites: Rust 1.89.0 (pinned in `rust-toolchain.toml`), Solana CLI 3.1.x (provides `cargo build-sbf`), Anchor CLI 1.2.0, Node.js ≥ 20.12, pnpm 9.
+Prerequisites: Rust 1.89.0 (pinned in `rust-toolchain.toml`), Solana CLI 3.1.x (provides `cargo build-sbf`), Anchor CLI 1.2.0, Node.js 24 (≥ 20.12 for the CLI; the LiteSVM suite crashed on Node 22 in CI), pnpm 9.
 
 ```bash
 pnpm install

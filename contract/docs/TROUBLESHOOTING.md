@@ -7,6 +7,7 @@ Every entry below is a failure actually hit while building this project.
 | `anchor build` complains about a CLI/crate version mismatch | Anchor CLI version differs from the pinned `anchor-lang` | Install Anchor CLI **1.2.0** exactly (`avm install 1.2.0 && avm use 1.2.0`). The crates are pinned `=1.2.0` |
 | `pnpm test` fails at startup with TypeScript syntax errors under Node ≥ 22 | Node's built-in type stripping intercepts ts-mocha | The scripts set `NODE_OPTIONS=--no-experimental-strip-types`. Keep it when running mocha by hand |
 | `ERR_PACKAGE_PATH_NOT_EXPORTED` from `rpc-websockets` when importing the Pyth receiver | a second, newer `@solana/web3.js` was pulled in | `package.json` pins `pnpm.overrides["@solana/web3.js"] = 1.98.4`. Reinstall with `pnpm install` |
+| LiteSVM suite aborts with `std::bad_alloc` a few tests in | observed with Node 22 on Linux (GitHub Actions). The same suite passes on Node 24 | Use Node 24, as development and CI do |
 | LiteSVM: `ELF error` / program fails to load | LiteSVM 0.8 cannot load SBPF v3 | `pnpm test` builds a v0 copy into `target/sbf-v0` (`pnpm build:test`). Don't point tests at `target/deploy` |
 | Deploy: `Detected sbpf_version required by the executable which are not enabled` | v0, v1 or v2 binary on devnet (SIMD-0500) | Build v3: `pnpm build` |
 | Deploy: `invalid file header` or `ELF error` with a v3 binary | solana-cli 3.1.x cannot parse v3 | Use an Agave 4.x CLI via `SOLANA_BIN` (see [DEPLOYMENT.md](DEPLOYMENT.md)) |
