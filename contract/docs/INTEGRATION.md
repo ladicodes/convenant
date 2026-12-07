@@ -86,6 +86,41 @@ const market1: MarketRef = {
 };
 ```
 
+After expiry, a holder takes the refund and the compensation in one transaction. The creator can later recover only what no holder can claim. After timely settlement, anyone can return the reserve to the creator:
+
+```ts
+import { excessReserve } from "./covenant";
+
+// Holder, market EXPIRED: refund (yes+no)·C/2 + compensation (yes+no)·B, one signature
+async function collectAfterExpiry(c: CovenantClient, m: MarketRef) {
+  const user = c.provider.wallet.publicKey;
+  const pos = await c.program.account.position.fetch(positionPda(marketAddresses(m.creator, m.marketId).market, user));
+  const tx = new Transaction();
+  if (!pos.collateralRedeemed) tx.add(await buildRedeemIx(c.program, m, user));
+  if (!pos.compensationClaimed) tx.add(await buildClaimBenefitIx(c.program, m, user));
+  return tx.instructions.length ? c.provider.sendAndConfirm(tx) : null;
+}
+
+// Creator, market EXPIRED: show and recover the provably unowed part of the reserve
+async function recoverReserve(c: CovenantClient, m: MarketRef) {
+  const { market, guarantee } = marketAddresses(m.creator, m.marketId);
+  const [mk, g] = await Promise.all([c.program.account.market.fetch(market), c.program.account.guarantee.fetch(guarantee)]);
+  const n = (v: { toString(): string }) => BigInt(v.toString());
+  const { excess, outstanding } = excessReserve({
+    fundedReserve: n(g.fundedReserve), totalClaimed: n(g.totalClaimed), releasedAmount: n(g.releasedAmount),
+    issuedSets: n(mk.issuedSets), benefitPerUnit: n(g.benefitPerUnit),
+  });
+  // `outstanding` stays in the vault for holders who have not claimed yet
+  if (excess > 0n) return c.provider.sendAndConfirm(new Transaction().add(await buildRecoverExcessReserveIx(c.program, m)));
+}
+
+// Anyone, market FINALIZED: returns the reserve to the creator (destination fixed on-chain)
+const release = async (c: CovenantClient, m: MarketRef) =>
+  c.provider.sendAndConfirm(new Transaction().add(await buildReleaseReserveIx(c.program, m, c.provider.wallet.publicKey)));
+```
+
+`type CovenantClient = NonNullable<ReturnType<typeof useCovenant>>` in these snippets. A runnable read-only discovery example (phases, coverage, unclaimed compensation, recoverable reserve) is in `scripts/examples/discover-markets.ts` (`pnpm example:markets`).
+
 Builders return a `TransactionInstruction`, so you can put several in one transaction (for example `redeem` and `claim_benefit` after expiry). Token accounts default to the signer's associated token account for the market mint.
 
 ## 4. Reading markets (no backend)
