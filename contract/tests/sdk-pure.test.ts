@@ -1,7 +1,20 @@
 /** Pure SDK checks (no validator): derivations and helpers frontends rely on without a backend. */
 import { PublicKey } from "@solana/web3.js";
 import { expect } from "chai";
-import { PROGRAM_ID, idl, marketAddresses, positionPda } from "../sdk";
+import {
+  MAX_ORACLE_CLOCK_SKEW_SECS,
+  PROGRAM_ID,
+  benefitAmount,
+  checkObservation,
+  collateralForSets,
+  excessReserve,
+  expiryRefund,
+  idl,
+  marketAddresses,
+  marketPhase,
+  positionPda,
+  requiredReserve,
+} from "../sdk";
 import { decodeCovenantError } from "../sdk/builders";
 
 const CREATOR = new PublicKey("EmxaQmLrYPdsmLzh1cCJ92muz6DCr5LeZ48ZWqsFU51X");
@@ -98,5 +111,88 @@ describe("sdk: decodeCovenantError", () => {
     expect(codes).to.deep.equal(codes.map((_, i) => 6000 + i));
     for (const c of codes)
       expect(decodeCovenantError({ code: c }).name).to.not.equal("Unknown");
+  });
+});
+
+describe("sdk: phase and accounting boundaries", () => {
+  const m = (status: string) => ({
+    status: { [status]: {} },
+    participationCutoff: 1_000n,
+    settlementDeadline: 2_000n,
+  });
+
+  it("marketPhase switches exactly at cutoff and deadline (cluster time)", () => {
+    expect(marketPhase(m("open"), 999n)).to.equal("OPEN");
+    expect(marketPhase(m("open"), 1_000n)).to.equal("LOCKED");
+    expect(marketPhase(m("open"), 1_999n)).to.equal("LOCKED");
+    expect(marketPhase(m("open"), 2_000n)).to.equal("EXPIRABLE");
+    expect(marketPhase(m("finalized"), 5_000n)).to.equal("FINALIZED");
+    expect(marketPhase(m("expired"), 0n)).to.equal("EXPIRED");
+  });
+
+  it("payout helpers follow the documented model (C = 1 token, B = 0.1)", () => {
+    const C = 1_000_000n;
+    const B = 100_000n;
+    expect(requiredReserve(100n, B)).to.equal(20_000_000n);
+    expect(collateralForSets(10n, C)).to.equal(10_000_000n);
+    expect(expiryRefund(10n, 10n, C)).to.equal(collateralForSets(10n, C));
+    expect(benefitAmount(10n, 10n, B)).to.equal(2_000_000n);
+  });
+
+  it("excessReserve is independent of claim progress and fails closed", () => {
+    const base = {
+      fundedReserve: 20n,
+      totalClaimed: 0n,
+      releasedAmount: 0n,
+      issuedSets: 10n,
+      benefitPerUnit: 1n,
+    };
+    expect(excessReserve(base)).to.deep.equal({ excess: 0n, outstanding: 20n });
+    const half = { ...base, issuedSets: 5n };
+    expect(excessReserve(half).excess).to.equal(10n);
+    expect(excessReserve({ ...half, totalClaimed: 4n })).to.deep.equal({
+      excess: 10n,
+      outstanding: 6n,
+    });
+    // after recovery nothing more is recoverable, and holders are still covered
+    expect(excessReserve({ ...half, releasedAmount: 10n })).to.deep.equal({
+      excess: 0n,
+      outstanding: 10n,
+    });
+    expect(() => excessReserve({ ...half, releasedAmount: 11n })).to.throw(
+      "ReserveAccountingViolation"
+    );
+    expect(() => excessReserve({ ...base, totalClaimed: 21n })).to.throw();
+  });
+
+  it("checkObservation applies the clock-skew bound only when `now` is given", () => {
+    const terms = {
+      oracleFeedId: Buffer.alloc(32, 7),
+      thresholdPrice: 100n,
+      thresholdExpo: 0,
+      maxConfidenceBps: 100,
+      observationStart: 1_000n,
+      observationEnd: 1_100n,
+    };
+    const u = {
+      fullyVerified: true,
+      feedId: Buffer.alloc(32, 7),
+      price: 150n,
+      conf: 0n,
+      expo: 0,
+      publishTime: 1_000n,
+      prevPublishTime: 999n,
+      postedSlot: 0n,
+    };
+    expect(checkObservation(terms, u)).to.deep.equal({
+      ok: true,
+      outcome: "yes",
+    });
+    expect(
+      checkObservation(terms, u, 1_000n - MAX_ORACLE_CLOCK_SKEW_SECS).ok
+    ).to.equal(true);
+    expect(
+      checkObservation(terms, u, 999n - MAX_ORACLE_CLOCK_SKEW_SECS)
+    ).to.deep.equal({ ok: false, error: "ObservationInFuture" });
   });
 });
