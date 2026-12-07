@@ -11,6 +11,27 @@ Covenant is a Solana (Anchor) program that makes a market creator's settlement p
 3. **Promise kept:** before the deadline, anyone posts the **first authenticated Pyth update at or after `observation_start`** and calls `finalize`. Holders redeem winning units × C. Anyone can call `release_reserve`, which pays only the creator.
 4. **Promise broken:** at or after the deadline, anyone calls `expire`. Each holder redeems (yes + no) × C/2 and claims (yes + no) × B from the reserve. The creator can recover only the part of the reserve that no holder can ever claim.
 
+### State transitions
+
+```mermaid
+stateDiagram-v2
+  [*] --> Open: create_market (reserve funded atomically)
+  Open --> Locked: clock >= participation_cutoff (derived, not stored)
+  Locked --> Finalized: finalize, first Pyth update in window, clock < deadline
+  Open --> Finalized: finalize (window may open at cutoff)
+  Locked --> Expired: expire, clock >= settlement_deadline
+  Finalized --> [*]: redeem, release_reserve
+  Expired --> [*]: redeem, claim_benefit, recover_excess_reserve
+```
+
+| Guarantee | Entered by | Then allowed |
+|---|---|---|
+| Active | `create_market` | nothing pays out |
+| Released | `release_reserve` after Finalized | nothing (repeat release → `GuaranteeNotActive`) |
+| Triggered | `expire` (same instruction as Market → Expired) | `claim_benefit` per holder, `recover_excess_reserve` by creator |
+
+Every transition is one-way. Finalize and expire are mutually exclusive: finalize requires `clock < deadline`, and expire requires `clock ≥ deadline` with no prior finalization.
+
 ## Architecture
 
 | Account | Seeds | Role |
