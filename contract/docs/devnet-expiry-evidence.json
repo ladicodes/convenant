@@ -1,0 +1,167 @@
+{
+  "cluster": "devnet",
+  "programId": "HnXMqxFnn5NLACF7RWckLhw84kiAnrQ1ZHVdHoMGhdL6",
+  "verifiedAt": "2026-12-07T17:30:40.038Z",
+  "mint": {
+    "address": "DizfqNmqAjzCBkREh3WAwmUAc9JUAYntQJGZo5gQHCyX",
+    "decimals": 6,
+    "mintAuthority": "EmxaQmLrYPdsmLzh1cCJ92muz6DCr5LeZ48ZWqsFU51X",
+    "freezeAuthority": null
+  },
+  "accounts": {
+    "market": "8LgSGAP4Ad4oVikoVm2HHoFn13zZLm2hV8koHqDvSPwF",
+    "guarantee": "8mYmWzBZ2nusz7FUBQLSGrjsyBm2LRngprrUVAkyU8Ty",
+    "collateralVault": "3aevh6acD6Tsmm3FM2jNVi1bkmNi4yuHg6q2xqDiQMx5",
+    "guaranteeVault": "5iZ6g4mBkt49KjSbNJBCAPXMBXh925KRxUj7Y553sk3c",
+    "marketId": "1796664538402",
+    "creator": "EmxaQmLrYPdsmLzh1cCJ92muz6DCr5LeZ48ZWqsFU51X",
+    "participant": "G65pL4vkVRfZt6fH5zeowtxV62wavHhN8U9QAYzJcJdA",
+    "stranger": "8oL4p2qQFsiuk3zCBe5r1P4KCUQmQiytEbWAePCHUgc8"
+  },
+  "amounts": {
+    "start": {
+      "creator": "2158000000",
+      "participant": "100000000"
+    },
+    "end": {
+      "creator": "2156000000",
+      "participant": "102000000"
+    },
+    "vaults": {
+      "collateral": "0",
+      "guarantee": "0"
+    },
+    "recovered": "18000000",
+    "refund": "10000000",
+    "compensation": "2000000",
+    "outstandingLiabilityAtRecovery": "2000000"
+  },
+  "checks": {
+    "guaranteeFundedExactly20": true,
+    "collateralDeposited10": true,
+    "recoveredEqualsExcess": true,
+    "outstandingLiabilityAtRecovery": true,
+    "refundEqualsDeposit": true,
+    "compensationEquals2xUnitsxB": true,
+    "bothVaultsEmpty": true,
+    "creatorNetCostEqualsCompensation": true,
+    "participantNetGainEqualsCompensation": true,
+    "conservation": true,
+    "statusExpiredTriggered": true,
+    "accounting": true
+  },
+  "steps": [
+    {
+      "label": "fund ephemeral participant + stranger with SOL",
+      "ok": true,
+      "signature": "oMxboPsHr3zmbT9kDsckeeGp4F4gvcP4xFDRpGuyPexQTZ47VNRngwZEu7yjR1RgFRJx6Ff7iay5vSRmk3bnbcm",
+      "explorer": "https://explorer.solana.com/tx/oMxboPsHr3zmbT9kDsckeeGp4F4gvcP4xFDRpGuyPexQTZ47VNRngwZEu7yjR1RgFRJx6Ff7iay5vSRmk3bnbcm?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "create_market: creator funds 20-token guarantee",
+      "ok": true,
+      "signature": "yAyEE6uXoqWUqqRSdFBVrSg5Tf4XhB7dHJf8wXvjcAASADwG6HHUjZd5Bf1B9f7kyVAN9LjhPKKo4fmnjcLq8Vk",
+      "explorer": "https://explorer.solana.com/tx/yAyEE6uXoqWUqqRSdFBVrSg5Tf4XhB7dHJf8wXvjcAASADwG6HHUjZd5Bf1B9f7kyVAN9LjhPKKo4fmnjcLq8Vk?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "acquire_sets: participant buys 10 complete sets",
+      "ok": true,
+      "signature": "5RCSThftUtLKWu5tCj6RG8qWFwfYZE7BRidjFYuZxQTAqRBKVXnZUA6RVgjwyMbCwtph9WizHgZDhPGvaeNuEBa4",
+      "explorer": "https://explorer.solana.com/tx/5RCSThftUtLKWu5tCj6RG8qWFwfYZE7BRidjFYuZxQTAqRBKVXnZUA6RVgjwyMbCwtph9WizHgZDhPGvaeNuEBa4?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "expire before deadline (attack)",
+      "ok": true,
+      "signature": "4v2v1RGwikgs78VWnXpeHopdg6idtWMJbm58r2Fmg3bMRcjGQjdFRknKqAeEzSyz9BX4gawtaxnGoJdo8NPvErw9",
+      "explorer": "https://explorer.solana.com/tx/4v2v1RGwikgs78VWnXpeHopdg6idtWMJbm58r2Fmg3bMRcjGQjdFRknKqAeEzSyz9BX4gawtaxnGoJdo8NPvErw9?cluster=devnet",
+      "error": "DeadlineNotReached",
+      "code": 6018
+    },
+    {
+      "label": "expire: permissionless, by an unrelated stranger",
+      "ok": true,
+      "signature": "2KnyrBv9YzbsGBvdc2fcUcSdj5j9T2rzkE77ZDoqMASuYEubgXihUEQrka4hRhc4ah4vvFHodXDAgT1TF3ucWAJo",
+      "explorer": "https://explorer.solana.com/tx/2KnyrBv9YzbsGBvdc2fcUcSdj5j9T2rzkE77ZDoqMASuYEubgXihUEQrka4hRhc4ah4vvFHodXDAgT1TF3ucWAJo?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "recover_excess_reserve signed by non-creator (attack)",
+      "ok": true,
+      "signature": "5fqjESeNy1KNRxxc4vmmwES2j1tc4Qp2H8UZqNYZvASMbYvCGcniZcjTi5W5BxHjnwWm9f31bA4P4HFWAX4zVE2b",
+      "explorer": "https://explorer.solana.com/tx/5fqjESeNy1KNRxxc4vmmwES2j1tc4Qp2H8UZqNYZvASMbYvCGcniZcjTi5W5BxHjnwWm9f31bA4P4HFWAX4zVE2b?cluster=devnet",
+      "error": "ConstraintHasOne",
+      "code": 2001
+    },
+    {
+      "label": "direct SPL transfer out of guarantee vault by creator (attack)",
+      "ok": true,
+      "signature": "BdKdWtBmhT1fY4YP9ozJYnKMN8s6ZB1nCEx1SXukCE8NmaFZJUniLuzEnqDTgusnBhZMoVe8M91VBAfuxiMxqvC",
+      "explorer": "https://explorer.solana.com/tx/BdKdWtBmhT1fY4YP9ozJYnKMN8s6ZB1nCEx1SXukCE8NmaFZJUniLuzEnqDTgusnBhZMoVe8M91VBAfuxiMxqvC?cluster=devnet",
+      "error": "TokenOwnerMismatch",
+      "code": 4
+    },
+    {
+      "label": "claim_benefit by stranger with no position (attack)",
+      "ok": true,
+      "signature": "pthzkkK7ZkCxewT39q9et478MN42pNEibBK81enXELig3La9SpXYWvnYyzJ4MqMZHEucRTFpQUY6Z8fg4r5ZYst",
+      "explorer": "https://explorer.solana.com/tx/pthzkkK7ZkCxewT39q9et478MN42pNEibBK81enXELig3La9SpXYWvnYyzJ4MqMZHEucRTFpQUY6Z8fg4r5ZYst?cluster=devnet",
+      "error": "AccountNotInitialized",
+      "code": 3012
+    },
+    {
+      "label": "recover_excess_reserve: creator takes only unallocated reserve",
+      "ok": true,
+      "signature": "5KDQdKED2m6HVRjqfNkw4skQaZcs8ku6pFm88ZsW5Tjhg7CwUGDajrKZvQnooiLKYpa61fXgWWMfmA2KXLwugCac",
+      "explorer": "https://explorer.solana.com/tx/5KDQdKED2m6HVRjqfNkw4skQaZcs8ku6pFm88ZsW5Tjhg7CwUGDajrKZvQnooiLKYpa61fXgWWMfmA2KXLwugCac?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "redeem: participant underlying refund",
+      "ok": true,
+      "signature": "LJkxANAeDrG3AUHpPNwp9w2qUCPSLz6HHptvc1JugRUjyi6ETYCmYipNrrvtYWQfYARYtX92iBAftgbua8TeVzj",
+      "explorer": "https://explorer.solana.com/tx/LJkxANAeDrG3AUHpPNwp9w2qUCPSLz6HHptvc1JugRUjyi6ETYCmYipNrrvtYWQfYARYtX92iBAftgbua8TeVzj?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "claim_benefit: participant deadline compensation",
+      "ok": true,
+      "signature": "5weZLgxo58pbxuSXQVbaDcia7mLbjDwJrGiDupdK4R5bdCmivBVd9uetkqrRcCNQrABUDR5cxLnmXSvojKMseTii",
+      "explorer": "https://explorer.solana.com/tx/5weZLgxo58pbxuSXQVbaDcia7mLbjDwJrGiDupdK4R5bdCmivBVd9uetkqrRcCNQrABUDR5cxLnmXSvojKMseTii?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "duplicate claim_benefit (attack)",
+      "ok": true,
+      "signature": "3gPZmeiW7xAFcEZfAAAZQRpwCBoZSAyEtkrZRndUdi1siH2LoFud1AJaBEbwiwt1BfntrMRLT7EK1JbghjgEhYDA",
+      "explorer": "https://explorer.solana.com/tx/3gPZmeiW7xAFcEZfAAAZQRpwCBoZSAyEtkrZRndUdi1siH2LoFud1AJaBEbwiwt1BfntrMRLT7EK1JbghjgEhYDA?cluster=devnet",
+      "error": "BenefitAlreadyClaimed",
+      "code": 6027
+    },
+    {
+      "label": "duplicate redeem (attack)",
+      "ok": true,
+      "signature": "52eF3Lv3HPBX33ED2UaBA7zW4zRKKAXTq8yZbeqPy21KiXDA6RAn3eRSSX88XpZo9UoJB91GvDwKd1utphnGtAFH",
+      "explorer": "https://explorer.solana.com/tx/52eF3Lv3HPBX33ED2UaBA7zW4zRKKAXTq8yZbeqPy21KiXDA6RAn3eRSSX88XpZo9UoJB91GvDwKd1utphnGtAFH?cluster=devnet",
+      "error": "AlreadyRedeemed",
+      "code": 6023
+    },
+    {
+      "label": "duplicate recover_excess_reserve (attack)",
+      "ok": true,
+      "signature": "5rvf1cA6AoAQ9bATf4jATA6Um2Vk3YLrrx3FeFgYPZWjjQ4S8dKEHEW3tD7LHZiWUZyGo5YMbeusY62XwqfvKqsN",
+      "explorer": "https://explorer.solana.com/tx/5rvf1cA6AoAQ9bATf4jATA6Um2Vk3YLrrx3FeFgYPZWjjQ4S8dKEHEW3tD7LHZiWUZyGo5YMbeusY62XwqfvKqsN?cluster=devnet",
+      "error": "NoExcessReserve",
+      "code": 6042
+    }
+  ]
+}

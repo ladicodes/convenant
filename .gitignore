@@ -1,0 +1,9 @@
+# Never commit secrets anywhere in this repository
+.env
+.env.*
+!.env.example
+*-keypair.json
+id.json
+*.pem
+.DS_Store
+node_modules

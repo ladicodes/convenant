@@ -1,0 +1,17 @@
+# build output and dependencies
+target
+node_modules
+.anchor
+test-ledger
+.surfpool
+.yarn
+**/*.rs.bk
+.DS_Store
+
+# secrets: API keys, wallets, program keypairs
+.env
+.env.*
+!.env.example
+*-keypair.json
+id.json
+*.pem
