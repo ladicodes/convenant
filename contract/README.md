@@ -104,6 +104,8 @@ pnpm verify:expiry --mint=<mint>    # promise-broken lifecycle on devnet
 SOLANA_BIN=<agave-4.x>/bin/solana ./scripts/deploy-devnet.sh   # preflight; --execute deploys or upgrades
 ```
 
+Something failing? See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+
 Deployment, upgrades, buffer recovery and authority revocation: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). `pnpm verify:deployed` checks that the on-chain program equals your local build.
 
 ## SDK
