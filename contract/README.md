@@ -21,6 +21,22 @@ Covenant is a Solana (Anchor) program that makes a market creator's settlement p
 | Collateral vault | `["collateral_vault", market]` | SPL token account, authority = Market PDA |
 | Guarantee vault | `["guarantee_vault", market]` | SPL token account, authority = Guarantee PDA |
 
+```mermaid
+flowchart LR
+  creator([Creator wallet]) -- create_market --> M[Market PDA]
+  M --> G[Guarantee PDA]
+  M -- authority --> CV[(Collateral vault)]
+  G -- authority --> GV[(Guarantee vault)]
+  P1([Participant]) -- acquire_sets: q x C --> CV
+  P1 --- POS[Position PDA<br/>market + owner]
+  POS -.-> M
+  creator -- reserve R = 2NB --> GV
+  PU[[Pyth PriceUpdateV2<br/>receiver-owned]] -. finalize .-> M
+  CV -- redeem --> P1
+  GV -- claim_benefit (expired) --> P1
+  GV -- release_reserve / recover_excess_reserve --> creator
+```
+
 The two vaults hold the same mint but have separate PDA authorities, so collateral and reserve can never be moved by the same signer seeds. There is no admin key. Every state transition is one-way and governed by the cluster clock.
 
 Instructions: `create_market`, `acquire_sets`, `finalize`, `release_reserve`, `expire`, `redeem`, `claim_benefit` and `recover_excess_reserve`. All arithmetic is checked integer math. Code: `programs/covenant/src/`.
