@@ -135,7 +135,7 @@ export function Quote() {
         <div className="quote-mark" aria-hidden>
           <i />
           <svg viewBox="0 0 32 32" width="30" height="30">
-            <circle cx="16" cy="16" r="14" fill="#050505" stroke="#f4eee3" strokeWidth="1" />
+            <circle cx="16" cy="16" r="14" fill="var(--bg)" stroke="var(--ink)" strokeWidth="1" />
             <circle cx="16" cy="16" r="6.5" fill="none" stroke="#d4a253" strokeWidth="1.3" strokeDasharray="2 2" />
             <path d="M16 4v5" stroke="#d4a253" strokeWidth="1.3" />
           </svg>

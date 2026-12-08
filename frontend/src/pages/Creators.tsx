@@ -6,9 +6,11 @@ import { fmt, toBase } from '../lib/units'
 import { GuaranteeTag, useNow } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { useCellsIn } from '../lib/motion'
-import { BlinkMaker } from '../components/BlinkMaker'
+import { useDevWallet } from '../lib/wallet'
 
 const CreateOnDevnet = lazy(() => import('../devnet/CreateOnDevnet'))
+const DevnetReserves = lazy(() => import('../devnet/DevnetReserves'))
+const DevnetBlinkMaker = lazy(() => import('../devnet/DevnetBlinkMaker'))
 
 const DEADLINES = [
   { k: '1h', s: 3600 },
@@ -23,6 +25,7 @@ export function Creators() {
   const cellBox = useRef<HTMLDivElement>(null)
   useCellsIn(cellBox, 'i')
   const c = useClient()
+  const dw = useDevWallet()
   const now = useNow()
   const { role, setRole } = useWallet()
   const creator = WALLETS.creator
@@ -47,7 +50,10 @@ export function Creators() {
     err = (e as Error).message
   }
 
-  const locked = mine.reduce((s, m) => (m.guarantee!.status === 'RELEASED' ? s : s + m.guarantee!.reserve - m.guarantee!.claimed), 0n)
+  const locked = mine.reduce(
+    (s, m) => (m.guarantee!.status === 'RELEASED' ? s : s + m.guarantee!.reserve - m.guarantee!.claimed),
+    0n,
+  )
   const released = mine.filter((m) => m.guarantee!.status === 'RELEASED').length
   const triggered = mine.filter((m) => m.guarantee!.status === 'TRIGGERED').length
   const paid = mine.reduce((s, m) => s + m.guarantee!.claimed, 0n)
@@ -64,8 +70,8 @@ export function Creators() {
             </h1>
           </div>
           <p className="muted">
-            Lock a reserve before anyone enters. If your market settles on time, it comes back to you. If it doesn’t, every
-            eligible holder is paid from it.
+            Lock a reserve before anyone enters. If your market settles on time, it comes back to you. If it doesn’t,
+            every eligible holder is paid from it.
           </p>
         </div>
 
@@ -155,9 +161,7 @@ export function Creators() {
               </li>
               <li className="late">
                 <Icon name="x" size={14} />
-                <span>
-                  Misses the deadline · paid out to holders, YES and NO
-                </span>
+                <span>Misses the deadline · paid out to holders, YES and NO</span>
               </li>
             </ul>
             <Suspense fallback={<span className="sk" style={{ height: 48, borderRadius: 999 }} />}>
@@ -180,8 +184,8 @@ export function Creators() {
               <div className="md-promise seal">
                 <span className="dot" />
                 <span>
-                  If there is no result in <b>{DEADLINES[dl].k}</b>, you get <b>+{err ? '—' : fmt(rateBase)}</b> per unit,
-                  YES or NO.
+                  If there is no result in <b>{DEADLINES[dl].k}</b>, you get <b>+{err ? '—' : fmt(rateBase)}</b> per
+                  unit, YES or NO.
                 </span>
               </div>
               <span className="mono muted">
@@ -197,78 +201,88 @@ export function Creators() {
 
         {/* -------- reserves + record -------- */}
         <div className="cr-grid two">
-          <section className="pf-card">
-            <div className="lb-fh">
-              <b>Your reserves</b>
-              <span className="muted">
-                <b className="seal-text num">{fmt(locked)}</b> locked
-              </span>
-            </div>
-            {role !== 'creator' && (
-              <div className="cr-note">
-                <span>Showing the demo creator wallet. Switch to it to withdraw or release.</span>
-                <button className="lb-mini" onClick={() => setRole('creator')}>
-                  Switch
-                </button>
-              </div>
-            )}
-            {mine.map((m) => {
-              const g = m.guarantee!
-              const pct = Number((g.issued * 100n) / g.cap)
-              return (
-                <Link key={m.id} to={`/markets/${m.id}`} className="cr-row">
-                  <span className="cr-row-main">
-                    <b>{m.question}</b>
-                    <span className="cr-row-meta">
-                      <GuaranteeTag status={g.status} />
-                      <span className="mono muted">deadline {relTime(m.deadline, now)}</span>
-                    </span>
+          {dw.address ? (
+            <Suspense fallback={null}>
+              <DevnetReserves />
+            </Suspense>
+          ) : (
+            <>
+              <section className="pf-card">
+                <div className="lb-fh">
+                  <b>Your reserves</b>
+                  <span className="muted">
+                    <b className="seal-text num">{fmt(locked)}</b> locked
                   </span>
-                  <span className="cr-row-cap">
-                    <span className="lb-bar">
-                      <i style={{ width: `${pct}%` }} />
-                    </span>
-                    <span className="mono muted">
-                      {g.issued.toString()}/{g.cap.toString()}
-                    </span>
-                  </span>
-                  <span className="num seal-text cr-row-res">{fmt(g.reserve)}</span>
-                  <Icon name="chevronRight" className="cr-row-go" />
-                </Link>
-              )
-            })}
-          </section>
+                </div>
+                {role !== 'creator' && (
+                  <div className="cr-note">
+                    <span>Showing the demo creator wallet. Switch to it to withdraw or release.</span>
+                    <button className="lb-mini" onClick={() => setRole('creator')}>
+                      Switch
+                    </button>
+                  </div>
+                )}
+                {mine.map((m) => {
+                  const g = m.guarantee!
+                  const pct = Number((g.issued * 100n) / g.cap)
+                  return (
+                    <Link key={m.id} to={`/markets/${m.id}`} className="cr-row">
+                      <span className="cr-row-main">
+                        <b>{m.question}</b>
+                        <span className="cr-row-meta">
+                          <GuaranteeTag status={g.status} />
+                          <span className="mono muted">deadline {relTime(m.deadline, now)}</span>
+                        </span>
+                      </span>
+                      <span className="cr-row-cap">
+                        <span className="lb-bar">
+                          <i style={{ width: `${pct}%` }} />
+                        </span>
+                        <span className="mono muted">
+                          {g.issued.toString()}/{g.cap.toString()}
+                        </span>
+                      </span>
+                      <span className="num seal-text cr-row-res">{fmt(g.reserve)}</span>
+                      <Icon name="chevronRight" className="cr-row-go" />
+                    </Link>
+                  )
+                })}
+              </section>
 
-          <section className="pf-card">
-            <div className="lb-fh">
-              <b>Your record</b>
-              <Link to="/leaderboard" className="muted pf-link">
-                Leaderboard
-              </Link>
-            </div>
-            <dl className="pf-rec tiles">
-              <div>
-                <dt>Reserves posted</dt>
-                <dd className="num">{mine.length}</dd>
-              </div>
-              <div>
-                <dt>Settled on time</dt>
-                <dd className="num ok-text">{released}</dd>
-              </div>
-              <div>
-                <dt>Missed deadlines</dt>
-                <dd className="num late-text">{triggered}</dd>
-              </div>
-              <div>
-                <dt>Paid to holders</dt>
-                <dd className="num">{fmt(paid)}</dd>
-              </div>
-            </dl>
-          </section>
+              <section className="pf-card">
+                <div className="lb-fh">
+                  <b>Your record</b>
+                  <Link to="/leaderboard" className="muted pf-link">
+                    Leaderboard
+                  </Link>
+                </div>
+                <dl className="pf-rec tiles">
+                  <div>
+                    <dt>Reserves posted</dt>
+                    <dd className="num">{mine.length}</dd>
+                  </div>
+                  <div>
+                    <dt>Settled on time</dt>
+                    <dd className="num ok-text">{released}</dd>
+                  </div>
+                  <div>
+                    <dt>Missed deadlines</dt>
+                    <dd className="num late-text">{triggered}</dd>
+                  </div>
+                  <div>
+                    <dt>Paid to holders</dt>
+                    <dd className="num">{fmt(paid)}</dd>
+                  </div>
+                </dl>
+              </section>
+            </>
+          )}
         </div>
 
         <div className="cr-blink">
-          <BlinkMaker />
+          <Suspense fallback={null}>
+            <DevnetBlinkMaker />
+          </Suspense>
         </div>
       </div>
     </main>

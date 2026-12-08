@@ -13,6 +13,7 @@ export function Ticket({
   units: cu,
   setUnits: csu,
   onPlace,
+  milk,
 }: {
   m: Market
   side?: 'YES' | 'NO'
@@ -21,6 +22,8 @@ export function Ticket({
   setUnits?: (n: number) => void
   /** When given, the main button places the position here instead of linking to the market page. */
   onPlace?: (side: 'YES' | 'NO', units: number) => void
+  /** Draw on the milk surface: used where the ticket is the page's commit point. */
+  milk?: boolean
 }) {
   const g = m.guarantee
   const [ownSide, setOwn] = useState<'YES' | 'NO'>('YES')
@@ -31,7 +34,7 @@ export function Ticket({
   const setUnits = csu ?? setOwnUnits
   const u = BigInt(units)
   return (
-    <div className="tk">
+    <div className={`tk ${milk ? 'milk' : ''}`}>
       <div className="tk-sides" role="group" aria-label="Side">
         {(['YES', 'NO'] as const).map((s) => (
           <button key={s} aria-pressed={sd === s} className={s === 'YES' ? 'y' : 'n'} onClick={() => pick(s)}>

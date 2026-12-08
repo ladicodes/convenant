@@ -29,7 +29,14 @@ export default function CreateOnDevnet({ sets, rate, deadlineIn }: { sets: bigin
     if (!w.address) return
     setBusy(true)
     setRes(null)
-    const r = await createMarket(w.address, { asset, strike: strikeN, deadlineIn, costPerSet: COST, maxSets: sets, benefitPerUnit: rate })
+    const r = await createMarket(w.address, {
+      asset,
+      strike: strikeN,
+      deadlineIn,
+      costPerSet: COST,
+      maxSets: sets,
+      benefitPerUnit: rate,
+    })
     setRes(r)
     setBusy(false)
     if (r.ok) bump()
@@ -72,7 +79,11 @@ export default function CreateOnDevnet({ sets, rate, deadlineIn }: { sets: bigin
       </p>
 
       <button className="ft-sc-btn cr-fund" disabled={!ok} onClick={go}>
-        {busy ? 'Waiting for wallet…' : !w.address ? 'Sign in to fund on devnet' : `Create & fund on devnet · ${fmtTest(reserve)}`}
+        {busy
+          ? 'Waiting for wallet…'
+          : !w.address
+            ? 'Sign in to fund on devnet'
+            : `Create & fund on devnet · ${fmtTest(reserve)}`}
       </button>
 
       {short && w.address && <p className="cd-msg late-text">Not enough TEST in this wallet for the reserve.</p>}

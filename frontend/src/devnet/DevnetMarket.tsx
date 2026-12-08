@@ -92,13 +92,23 @@ export default function DevnetMarket() {
     {
       k: 'Price is read',
       when: `${utc(m.observationStart)} – ${hhmm(m.observationEnd)}`,
-      sub: now < m.observationStart ? rel(m.observationStart, now) : now <= m.observationEnd ? 'reading now' : 'window closed',
+      sub:
+        now < m.observationStart
+          ? rel(m.observationStart, now)
+          : now <= m.observationEnd
+            ? 'reading now'
+            : 'window closed',
       st: now < m.cutoff ? 'next' : now <= m.observationEnd ? 'now' : 'done',
     },
     {
       k: 'Results due',
       when: utc(m.deadline),
-      sub: m.phase === 'FINALIZED' ? 'settled on time' : missed ? `missed · ${clock(now - m.deadline)} ago` : rel(m.deadline, now),
+      sub:
+        m.phase === 'FINALIZED'
+          ? 'settled on time'
+          : missed
+            ? `missed · ${clock(now - m.deadline)} ago`
+            : rel(m.deadline, now),
       st: m.phase === 'FINALIZED' ? 'done' : missed ? 'miss' : now > m.observationEnd ? 'now' : 'next',
     },
   ]
@@ -281,7 +291,7 @@ export default function DevnetMarket() {
 
           {/* ---------- trade ticket ---------- */}
           <aside className="dv-right">
-            <section className="pf-card dv-act dv-panel">
+            <section className="pf-card dv-act dv-panel milk">
               <div className="lb-fh">
                 <b>{m.phase === 'OPEN' ? 'Buy sets' : 'Your position'}</b>
                 {w.address ? (
@@ -301,7 +311,9 @@ export default function DevnetMarket() {
                   </div>
                   <div>
                     <dt>SOL</dt>
-                    <dd className={`num ${bal && bal.sol < 0.01 ? 'late-text' : ''}`}>{bal ? bal.sol.toFixed(3) : '…'}</dd>
+                    <dd className={`num ${bal && bal.sol < 0.01 ? 'late-text' : ''}`}>
+                      {bal ? bal.sol.toFixed(3) : '…'}
+                    </dd>
                   </div>
                   <div>
                     <dt>Sets</dt>
@@ -374,16 +386,34 @@ export default function DevnetMarket() {
                     {!w.address && (
                       <p className="muted dv-note">Sign in with a Solana wallet set to devnet (top right) to buy.</p>
                     )}
-                    <Btn a="acquire" q={BigInt(qty)} label={`Buy ${qty} set${qty > 1 ? 's' : ''} · ${fmtTest(cost)}`} kind="go" />
+                    <Btn
+                      a="acquire"
+                      q={BigInt(qty)}
+                      label={`Buy ${qty} set${qty > 1 ? 's' : ''} · ${fmtTest(cost)}`}
+                      kind="go"
+                    />
                     <span className="dv-left-n muted">{left.toString()} sets left</span>
                   </>
                 )}
-                {m.phase === 'LOCKED' && (
-                  <p className="muted dv-note">
-                    Entry is closed. The result is posted from Pyth by an operator. If nobody posts it by the deadline,
-                    anyone can expire the market here.
-                  </p>
-                )}
+                {m.phase === 'LOCKED' &&
+                  (now < m.observationStart ? (
+                    <p className="muted dv-note">
+                      Entry is closed. The result can be settled from Pyth from {hhmm(m.observationStart)} UTC (in{' '}
+                      {clock(m.observationStart - now)}). If nobody settles it by the deadline, anyone can expire it
+                      here.
+                    </p>
+                  ) : (
+                    <>
+                      <p className="dv-note">
+                        The {m.asset} price at {hhmm(m.observationStart)} UTC is published. Anyone can settle the market
+                        on time now: your wallet posts the signed Pyth price and the program reads the outcome from it.
+                      </p>
+                      <Btn a="finalize" label="Settle with Pyth" kind="go" />
+                      <span className="dv-left-n muted">
+                        Several transactions, one approval · deadline in {clock(m.deadline - now)}
+                      </span>
+                    </>
+                  ))}
                 {m.phase === 'EXPIRABLE' && (
                   <>
                     <p className="dv-note">
@@ -395,8 +425,12 @@ export default function DevnetMarket() {
                 {m.phase === 'EXPIRED' && (
                   <>
                     {pos && !pos.redeemed && <Btn a="redeem" label="Get my collateral back" kind="go" />}
-                    {pos && !pos.claimed && <Btn a="claim" label={`Claim compensation · ${fmtTest(units * m.benefitPerUnit)}`} kind="seal" />}
-                    {pos && pos.redeemed && pos.claimed && <p className="ok-text dv-note">You have been paid in full.</p>}
+                    {pos && !pos.claimed && (
+                      <Btn a="claim" label={`Claim compensation · ${fmtTest(units * m.benefitPerUnit)}`} kind="seal" />
+                    )}
+                    {pos && pos.redeemed && pos.claimed && (
+                      <p className="ok-text dv-note">You have been paid in full.</p>
+                    )}
                     {!pos && w.address && <p className="muted dv-note">This wallet holds no sets here.</p>}
                     {isCreator && <Btn a="recover" label="Recover unclaimable reserve" />}
                   </>

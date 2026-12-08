@@ -18,6 +18,15 @@
   --line: rgba(244, 238, 227, 0.08);
   --line-2: rgba(244, 238, 227, 0.13);
   --line-3: rgba(244, 238, 227, 0.24);
+  /* raw channels for washes and lines: rgba(var(--ink-rgb), a) */
+  --ink-rgb: 244, 238, 227;
+  --bg-rgb: 9, 8, 7;
+  /* raised surfaces, lowest to highest: card, well, chip, chip-hover, pressed */
+  --s-1: #0d0c0a;
+  --s-2: #141411;
+  --s-3: #191815;
+  --s-4: #1d1c18;
+  --s-5: #262420;
 
   /* brass: the only warm accent, reserved for the funded reserve */
   --seal: #d4a253;
@@ -55,6 +64,57 @@
   --pad: clamp(20px, 4vw, 40px);
 
   color-scheme: dark;
+}
+
+/* ---------- light theme: the milk palette as the whole page ----------
+   Same material as the sign-in sheet. Ink is warm black, surfaces step from
+   paper to a deeper parchment, and accents deepen so they hold contrast on light. */
+:root[data-theme='light'] {
+  --bg: #efe9de;
+  --bg-2: #f5f1e8;
+  --bg-3: #e9e2d5;
+  --paper: #16140f;
+  --ink: #16140f;
+  --ink-2: #3c3830;
+  --ink-3: #6e685d;
+  --ink-4: #9d978b;
+  --line: rgba(22, 20, 15, 0.08);
+  --line-2: rgba(22, 20, 15, 0.13);
+  --line-3: rgba(22, 20, 15, 0.26);
+  --ink-rgb: 22, 20, 15;
+  --bg-rgb: 239, 233, 222;
+  --s-1: #f7f3ec;
+  --s-2: #ece6da;
+  --s-3: #e7e0d3;
+  --s-4: #dfd8ca;
+  --s-5: #d4ccbc;
+
+  --seal: #8f6526;
+  --seal-hi: #b0823b;
+  --seal-lo: #6e4c19;
+  --seal-wash: rgba(143, 101, 38, 0.09);
+  --seal-line: rgba(143, 101, 38, 0.35);
+  --ok: #138a58;
+  --ok-wash: rgba(19, 138, 88, 0.1);
+  --late: #c8314c;
+  --late-wash: rgba(200, 49, 76, 0.09);
+  --warn: #a8670f;
+
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --lift: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 18px 40px -26px rgba(60, 45, 20, 0.35);
+
+  color-scheme: light;
+}
+/* theme switch: colours ease over instead of snapping */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition:
+    background-color 0.35s var(--ease),
+    border-color 0.35s var(--ease),
+    color 0.35s var(--ease),
+    fill 0.35s var(--ease) !important;
 }
 
 *,
@@ -257,7 +317,7 @@ h4 {
 
 .btn:hover {
   border-color: var(--line-3);
-  background: rgba(244, 238, 227, 0.04);
+  background: rgba(var(--ink-rgb), 0.04);
 }
 
 .btn:active {
@@ -505,7 +565,7 @@ h4 {
   gap: 16px;
   padding: 0 16px;
   border-bottom: 1px solid var(--line);
-  background: #0c0b09;
+  background: var(--s-1);
   font-size: 12.5px;
   color: var(--ink-2);
 }
@@ -641,7 +701,7 @@ h1 {
     box-shadow 0.3s ease;
 }
 .nav.is-scrolled {
-  background: rgba(9, 8, 7, 0.86);
+  background: rgba(var(--bg-rgb), 0.86);
   border-bottom-color: var(--line-2);
   box-shadow: 0 12px 32px -24px rgba(0, 0, 0, 0.9);
 }
@@ -665,7 +725,7 @@ h1 {
   border-color: var(--line-3);
   transform: translateY(-2px);
   box-shadow:
-    inset 0 1px 0 rgba(244, 238, 227, 0.06),
+    inset 0 1px 0 rgba(var(--ink-rgb), 0.06),
     0 30px 60px -32px rgba(0, 0, 0, 0.95);
 }
 
@@ -679,7 +739,7 @@ h1 {
 .pf-row:hover,
 .cr-row:hover,
 .wt-row:hover {
-  background-color: rgba(244, 238, 227, 0.025);
+  background-color: rgba(var(--ink-rgb), 0.025);
 }
 
 /* links: underline draws in */
@@ -736,7 +796,7 @@ select:focus-visible {
 /* scrollbars */
 html {
   scrollbar-width: thin;
-  scrollbar-color: #2b2824 transparent;
+  scrollbar-color: var(--s-5) transparent;
 }
 ::-webkit-scrollbar {
   width: 10px;
@@ -746,7 +806,7 @@ html {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2b2824;
+  background: var(--s-5);
   border: 3px solid var(--bg);
   border-radius: 10px;
 }

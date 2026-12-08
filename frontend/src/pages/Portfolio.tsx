@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { short, useClient, useWallet, relTime } from '../lib/store'
 import { fmt, UNIT } from '../lib/units'
@@ -6,6 +6,7 @@ import { useNow } from '../components/ui'
 import { Mark } from '../components/CreatorRow'
 import { Icon } from '../components/Icon'
 import { useCellsIn } from '../lib/motion'
+import { balances, fmtTest, useDevWallet } from '../lib/wallet'
 
 const DevnetPositions = lazy(() => import('../devnet/DevnetPositions'))
 
@@ -16,7 +17,22 @@ export function Portfolio() {
   useCellsIn(cellBox, 'i')
   const c = useClient()
   const now = useNow()
-  const { address, role, setRole } = useWallet()
+  const { address: demoAddress, role, setRole } = useWallet()
+  // a connected browser wallet replaces the demo wallet: real address, real devnet TEST balance
+  const dw = useDevWallet()
+  const [chainBal, setChainBal] = useState<bigint | null>(null)
+  useEffect(() => {
+    if (!dw.address) return setChainBal(null)
+    let alive = true
+    balances(dw.address)
+      .then((b) => alive && setChainBal(b.test))
+      .catch(() => alive && setChainBal(null))
+    return () => {
+      alive = false
+    }
+  }, [dw.address, dw.tick])
+  const real = !!dw.address
+  const address = dw.address ?? demoAddress
   const [range, setRange] = useState<Range>('today')
   const [copied, setCopied] = useState(false)
   const rows = c.markets().flatMap((m) => c.positions(address, m.id).map((p) => ({ m, p })))
@@ -34,6 +50,7 @@ export function Portfolio() {
   )
   const claimed = rows.reduce((s, { m, p }) => (p.benefitClaimed ? s + p.units * rate(m) : s), 0n)
   const bal = c.balance(address)
+  const balText = real ? (chainBal == null ? '…' : fmtTest(chainBal)) : fmt(bal)
 
   const copy = async () => {
     try {
@@ -48,7 +65,7 @@ export function Portfolio() {
   return (
     <main className="page pf">
       <div className="mk-wrap">
-        {role !== 'trader' && (
+        {!real && role !== 'trader' && (
           <div className="panel note-bar">
             <span>You are acting as the market creator. Creators hold reserves, not positions.</span>
             <button className="btn btn-sm" onClick={() => setRole('trader')}>
@@ -84,8 +101,8 @@ export function Portfolio() {
                 </div>
               </div>
 
-              <span className="pf-k">Your test balance</span>
-              <span className="pf-big num">{fmt(bal)}</span>
+              <span className="pf-k">{real ? 'Your TEST balance · devnet' : 'Your test balance · demo'}</span>
+              <span className="pf-big num">{balText}</span>
               <span className="pf-sub">
                 {coverIfLate > 0n ? (
                   <>
@@ -97,7 +114,7 @@ export function Portfolio() {
               </span>
 
               <div className="pf-chart" aria-hidden>
-                <span className="pf-tick mono">{fmt(bal)}</span>
+                <span className="pf-tick mono">{balText}</span>
                 <i className="pf-line" />
                 <i className="pf-dot" />
                 <i className="pf-fill" />

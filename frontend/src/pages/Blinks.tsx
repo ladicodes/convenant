@@ -1,9 +1,12 @@
-import { useState, type FormEvent } from 'react'
+import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { useClient } from '../lib/store'
 import { fmt } from '../lib/units'
 import { Classic } from '../components/Classic'
+
+const DevnetBlinkPost = lazy(() => import('../devnet/DevnetBlinkPost'))
+const SITE_RE = /\/devnet\/([1-9A-HJ-NP-Za-km-z]{32,44})/
 
 const POST_RE = /^https?:\/\/(www\.)?(x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/status\/(\d{5,25})/
 const SAMPLE = 'https://x.com/solcourt/status/1866123456789012345'
@@ -19,7 +22,7 @@ export function Blinks() {
   const m = open[0]
   const [link, setLink] = useState('')
   const [gate, setGate] = useState<'locked' | 'loading' | 'open'>('locked')
-  const [via, setVia] = useState<{ kind: 'link' | 'x'; handle: string } | null>(null)
+  const [via, setVia] = useState<{ kind: 'link' | 'x'; handle: string; address?: string } | null>(null)
   const [err, setErr] = useState('')
   const [side, setSide] = useState<'YES' | 'NO'>('YES')
   const [tapped, setTapped] = useState(false)
@@ -27,7 +30,7 @@ export function Blinks() {
   const g = m.guarantee!
   const asset = m.question.split(' ')[0]
 
-  const load = (v: { kind: 'link' | 'x'; handle: string }) => {
+  const load = (v: { kind: 'link' | 'x'; handle: string; address?: string }) => {
     setErr('')
     setGate('loading')
     window.setTimeout(() => {
@@ -37,14 +40,20 @@ export function Blinks() {
   }
   const fetchPost = (e?: FormEvent) => {
     e?.preventDefault()
+    const own = link.trim().match(SITE_RE)
+    if (own) return load({ kind: 'link', handle: 'covenant', address: own[1] })
     const hit = link.trim().match(POST_RE)
-    if (!hit) return setErr('That isn’t a post link. It should look like x.com/name/status/123…')
+    if (!hit)
+      return setErr('That isn’t a post link. Paste an x.com/name/status/… link or a Covenant /devnet/… market link.')
     load({ kind: 'link', handle: hit[3] })
   }
   const tap = (s: 'YES' | 'NO') => {
     setSide(s)
     setTapped(true)
-    window.setTimeout(() => document.getElementById('bl-open')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+    window.setTimeout(
+      () => document.getElementById('bl-open')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      50,
+    )
   }
   const reset = () => {
     setGate('locked')
@@ -59,8 +68,7 @@ export function Blinks() {
           <span className="bl-tag">Blinks</span>
           <h1>Trade from a post.</h1>
           <p className="muted">
-            Load a post that carries a Covenant Blink. Tap YES or NO and the market opens with that side picked. The
-            deadline cover comes with it.
+            Load a post that carries a Covenant Blink. Its buttons buy covered sets on devnet straight from the post, signed by your wallet.
           </p>
 
           <div className="bl-stage">
@@ -79,41 +87,51 @@ export function Blinks() {
                     <span className="sk" />
                   </div>
                 </div>
-                <span className="bl-ghost-l muted">{gate === 'loading' ? 'Loading the post…' : 'The post shows up here'}</span>
+                <span className="bl-ghost-l muted">
+                  {gate === 'loading' ? 'Loading the post…' : 'The post shows up here'}
+                </span>
               </div>
             ) : (
-              <div className="bl-post">
-                <div className="bl-who">
-                  <span className="bl-av bl-letter">{via!.handle[0].toUpperCase()}</span>
-                  <span>
-                    <b>@{via!.handle}</b> <span className="muted">· 12m</span>
-                  </span>
-                </div>
-                <p>
-                  {m.question} Covered: +{fmt(g.ratePerUnit)} per unit if it doesn’t settle on time.
-                </p>
-                <div className="bl-card">
-                  <div className="bl-card-top">
-                    <span className="mono muted">covenant · {asset}</span>
-                    <span className="tag seal">
-                      <span className="dot" />
-                      covered
-                    </span>
-                  </div>
-                  <b className="bl-q">{m.question}</b>
-                  <span className="mono bl-sub">
-                    +{fmt(g.ratePerUnit)}/unit if late · reserve {fmt(g.reserve)} locked
-                  </span>
-                  <div className="bl-btns">
-                    <button className="bl-yes" onClick={() => tap('YES')}>
-                      YES · 5
-                    </button>
-                    <button className="bl-no" onClick={() => tap('NO')}>
-                      NO · 5
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <Suspense fallback={null}>
+                <DevnetBlinkPost
+                  address={via!.address}
+                  handle={via!.handle}
+                  fallback={
+                    <div className="bl-post">
+                      <div className="bl-who">
+                        <span className="bl-av bl-letter">{via!.handle[0].toUpperCase()}</span>
+                        <span>
+                          <b>@{via!.handle}</b> <span className="muted">· 12m</span>
+                        </span>
+                      </div>
+                      <p>
+                        {m.question} Covered: +{fmt(g.ratePerUnit)} per unit if it doesn’t settle on time.
+                      </p>
+                      <div className="bl-card">
+                        <div className="bl-card-top">
+                          <span className="mono muted">covenant · {asset}</span>
+                          <span className="tag seal">
+                            <span className="dot" />
+                            covered
+                          </span>
+                        </div>
+                        <b className="bl-q">{m.question}</b>
+                        <span className="mono bl-sub">
+                          +{fmt(g.ratePerUnit)}/unit if late · reserve {fmt(g.reserve)} locked
+                        </span>
+                        <div className="bl-btns">
+                          <button className="bl-yes" onClick={() => tap('YES')}>
+                            YES · 5
+                          </button>
+                          <button className="bl-no" onClick={() => tap('NO')}>
+                            NO · 5
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                />
+              </Suspense>
             )}
           </div>
         </section>
@@ -137,7 +155,7 @@ export function Blinks() {
               </span>
               <span>
                 <b>{via!.kind === 'x' ? 'Connected to X as @you' : `Post by @${via!.handle} loaded`}</b>
-                <span className="muted">Tap YES or NO on the post to open the market.</span>
+                <span className="muted">Buy from the post. Your wallet signs; the program does the rest.</span>
               </span>
             </div>
           ) : (
@@ -149,7 +167,7 @@ export function Blinks() {
                     id="bl-link"
                     value={link}
                     onChange={(e) => setLink(e.target.value)}
-                    placeholder="https://x.com/name/status/1868…"
+                    placeholder="x.com/name/status/… or a /devnet/… link"
                     inputMode="url"
                     autoComplete="off"
                     disabled={gate === 'loading'}
@@ -168,7 +186,11 @@ export function Blinks() {
               </div>
               <div className="bl-connect">
                 <span className="muted">Open Blinks straight from your timeline.</span>
-                <button className="si-google" onClick={() => load({ kind: 'x', handle: 'you' })} disabled={gate === 'loading'}>
+                <button
+                  className="si-google"
+                  onClick={() => load({ kind: 'x', handle: 'you' })}
+                  disabled={gate === 'loading'}
+                >
                   {gate === 'loading' ? 'Loading…' : 'Connect X'}
                 </button>
               </div>
@@ -176,8 +198,8 @@ export function Blinks() {
           )}
 
           <p className="muted bl-note">
-            Demo: the post is drawn here, not fetched from X. Making a Blink for your own market?{' '}
-            <Link to="/creators">Share it from Creators</Link>.
+            The post is drawn here; its buttons are the real Solana Action on devnet. Making a Blink for your own
+            market? <Link to="/creators">Share it from Creators</Link>.
           </p>
         </aside>
       </div>

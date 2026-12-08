@@ -74,7 +74,7 @@ export function ScrollSplit() {
 
         <div className="split-center">
           <svg viewBox="0 0 32 32" width="44" height="44" aria-hidden className="split-mark">
-            <circle cx="16" cy="16" r="15" fill="#050505" stroke="#f4eee3" strokeWidth="1" />
+            <circle cx="16" cy="16" r="15" fill="var(--bg)" stroke="var(--ink)" strokeWidth="1" />
             <circle cx="16" cy="16" r="7" fill="none" stroke="#d4a253" strokeWidth="1.4" strokeDasharray="2 2" />
             <path d="M16 4v6" stroke="#d4a253" strokeWidth="1.4" />
           </svg>

@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CREATORS, Mark } from '../components/CreatorRow'
 import { useClient } from '../lib/store'
 import { fmt } from '../lib/units'
+
+const DevnetBoard = lazy(() => import('../devnet/DevnetBoard'))
 
 /** Simulated keepers: wallets that triggered payouts after missed deadlines. */
 const KEEPERS = [
@@ -131,9 +133,15 @@ export function Leaderboard() {
           </span>
         </div>
 
+        {tab === 'creators' && (
+          <Suspense fallback={null}>
+            <DevnetBoard />
+          </Suspense>
+        )}
+
         <div className="lb-podium">
           {top.map((r, i) => (
-            <article key={r.handle} className={`lb-p ${i === 0 ? 'first' : ''}`}>
+            <article key={r.handle} className={`lb-p milk ${i === 0 ? 'first' : ''}`}>
               <div className="lb-p-top">
                 <span className="lb-rank">{i + 1}</span>
                 <span className="lb-badge">{r.badge}</span>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTheme, type Theme } from '../lib/theme'
 import {
   CandlestickSeries,
   LineSeries,
@@ -15,6 +16,29 @@ import {
 export type Candle = { time: UTCTimestamp; open: number; high: number; low: number; close: number }
 
 const BAR = 60 // 1-minute candles
+
+/** Chart colours per theme; the canvas can't read CSS variables. */
+const PALETTE: Record<Theme, { text: string; ink: string; label: string; up: string; down: string; strike: string }> = {
+  dark: { text: '#8a857b', ink: '244,238,227', label: '#262420', up: '#3ddc97', down: '#ff5a73', strike: '#d4a253' },
+  light: { text: '#6e685d', ink: '22,20,15', label: '#16140f', up: '#17a067', down: '#d93c58', strike: '#8f6526' },
+}
+const chartColors = (t: Theme) => {
+  const c = PALETTE[t]
+  return {
+    layout: { textColor: c.text },
+    grid: { vertLines: { color: `rgba(${c.ink},0.05)` }, horzLines: { color: `rgba(${c.ink},0.05)` } },
+    crosshair: {
+      vertLine: { color: `rgba(${c.ink},0.35)`, labelBackgroundColor: c.label },
+      horzLine: { color: `rgba(${c.ink},0.35)`, labelBackgroundColor: c.label },
+    },
+    rightPriceScale: { borderColor: `rgba(${c.ink},0.1)` },
+    timeScale: { borderColor: `rgba(${c.ink},0.1)` },
+  }
+}
+const seriesColors = (t: Theme) => {
+  const c = PALETTE[t]
+  return { upColor: c.up, downColor: c.down, wickUpColor: c.up, wickDownColor: c.down }
+}
 const HISTORY = 6 * 60 // bars
 
 /** Deterministic simulated 1m candles for the last 6h, ending at `end` (minute-aligned). */
@@ -56,6 +80,8 @@ export function TVChart(p: {
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const [legend, setLegend] = useState<Candle | null>(null)
+  const theme = useTheme()
+  const strikeLine = useRef<ReturnType<ISeriesApi<'Candlestick'>['createPriceLine']> | null>(null)
   const [ov, setOv] = useState<{ cut: number | null; dl: number | null; right: number }>({ cut: null, dl: null, right: 0 })
 
   // build the chart once per market
@@ -66,7 +92,7 @@ export function TVChart(p: {
       autoSize: true,
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
-        textColor: '#8a857b',
+        textColor: PALETTE[theme].text,
         fontFamily: 'JetBrains Mono, ui-monospace, monospace',
         fontSize: 11,
         attributionLogo: false,
@@ -84,10 +110,7 @@ export function TVChart(p: {
       timeScale: { borderColor: 'rgba(244,238,227,0.1)', timeVisible: true, secondsVisible: false, rightOffset: 4 },
     })
     const series = chart.addSeries(CandlestickSeries, {
-      upColor: '#3ddc97',
-      downColor: '#ff5a73',
-      wickUpColor: '#3ddc97',
-      wickDownColor: '#ff5a73',
+      ...seriesColors(theme),
       borderVisible: false,
       priceFormat: { type: 'price', precision: 2, minMove: 0.01 },
     })
@@ -100,9 +123,9 @@ export function TVChart(p: {
     // empty slots live on a hidden series, so the candle series can still take live updates
     const axis = chart.addSeries(LineSeries, { visible: false, lastValueVisible: false, priceLineVisible: false })
     axis.setData(blanks)
-    series.createPriceLine({
+    strikeLine.current = series.createPriceLine({
       price: strike,
-      color: '#d4a253',
+      color: PALETTE[theme].strike,
       lineWidth: 1,
       lineStyle: LineStyle.Dashed,
       axisLabelVisible: true,
@@ -138,7 +161,14 @@ export function TVChart(p: {
       chartRef.current = null
       seriesRef.current = null
     }
-  }, [candles, strike, cutoff, deadline])
+  }, [candles, strike, cutoff, deadline]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // recolour in place on theme change (and once after build, to set grid and crosshair)
+  useEffect(() => {
+    chartRef.current?.applyOptions(chartColors(theme))
+    seriesRef.current?.applyOptions(seriesColors(theme))
+    strikeLine.current?.applyOptions({ color: PALETTE[theme].strike })
+  }, [theme, candles, strike, cutoff, deadline])
 
   // live tick: update the newest candle's close
   const lastC = candles[candles.length - 1]

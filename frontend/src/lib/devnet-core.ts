@@ -10,6 +10,8 @@ import {
   buildClaimBenefitIx,
   buildCreateMarketIx,
   buildExpireIx,
+  buildFinalizeIx,
+  FINALIZE_COMPUTE_UNITS,
   buildRecoverExcessReserveIx,
   buildRedeemIx,
   buildReleaseReserveIx,
@@ -46,6 +48,8 @@ const key = (o: object) => Object.keys(o)[0]
 
 export type ChainMarket = {
   address: string
+  /** Pyth feed id (hex) the market settles against. */
+  feed: string
   ref: MarketRef
   creator: string
   marketId: bigint
@@ -104,6 +108,7 @@ export async function loadMarkets(): Promise<{ now: number; markets: ChainMarket
     const s = m.settlement as { price?: { toString(): string }; expo?: number } | null
     out.push({
       address: publicKey.toBase58(),
+      feed: hex(m.oracleFeedId as number[]),
       ref: { creator: m.creator, marketId: big(m.marketId), collateralMint: m.collateralMint },
       creator: m.creator.toBase58(),
       marketId: big(m.marketId),
@@ -187,9 +192,10 @@ export async function tokenBalance(account: string): Promise<bigint> {
   }
 }
 
-export type Action = 'acquire' | 'expire' | 'redeem' | 'claim' | 'release' | 'recover'
+export type Action = 'acquire' | 'finalize' | 'expire' | 'redeem' | 'claim' | 'release' | 'recover'
 export const IX_NAME: Record<Action, string> = {
   acquire: 'acquire_sets',
+  finalize: 'finalize',
   expire: 'expire',
   redeem: 'redeem',
   claim: 'claim_benefit',
@@ -205,6 +211,7 @@ export async function send(action: Action, m: ChainMarket, owner: string, quanti
   const w = getProvider()
   if (!w) return { ix: IX_NAME[action], ok: false, error: 'Connect a wallet first.', at }
   const who = new PublicKey(owner)
+  if (action === 'finalize') return finalizeMarket(m, owner)
   try {
     let ix: TransactionInstruction
     if (action === 'acquire') ix = await buildAcquireSetsIx(program, m.ref, who, quantity)
@@ -233,6 +240,65 @@ async function submit(name: string, ix: TransactionInstruction, who: PublicKey, 
       const logs = (await conn.getTransaction(sig, { maxSupportedTransactionVersion: 0 }))?.meta?.logMessages ?? []
       const d = decodeCovenantError({ logs })
       return { ix: name, ok: false, sig, error: d.message ? `${d.name}: ${d.message}` : d.name, at }
+    }
+    return { ix: name, ok: true, sig, at }
+  } catch (e) {
+    return failed(name, e, at)
+  }
+}
+
+/**
+ * On-time settlement. The program accepts only the first Pyth update at or after observation_start,
+ * fully Wormhole-verified. The site's server fetches that update from Hermes (it holds the API key);
+ * the Pyth receiver posts and verifies it, then finalize runs against the posted account. The wallet
+ * approves the whole batch once. Anyone can settle: the finalizer gains nothing but pays the fees.
+ */
+export async function finalizeMarket(m: ChainMarket, owner: string): Promise<ChainTx> {
+  const at = Date.now()
+  const name = IX_NAME.finalize
+  const w = getProvider()
+  if (!w) return { ix: name, ok: false, error: 'Connect a wallet first.', at }
+  const who = new PublicKey(owner)
+  try {
+    const r = await fetch(`/api/pyth-update?feed=${m.feed}&t=${m.observationStart}`)
+    const u = (await r.json()) as { binary?: string[]; publishTime?: number; prevPublishTime?: number; error?: string }
+    if (!r.ok || !u.binary) return { ix: name, ok: false, error: u.error ?? `Price service answered ${r.status}.`, at }
+    if (u.publishTime == null || u.publishTime < m.observationStart)
+      return { ix: name, ok: false, error: 'Pyth has no price for the observation window yet. Try again in a few seconds.', at }
+    if (u.publishTime > m.observationEnd)
+      return { ix: name, ok: false, error: 'Pyth published no price inside the observation window, so this market can only expire.', at }
+
+    const { PythSolanaReceiver } = await import('@pythnetwork/pyth-solana-receiver')
+    const wallet = {
+      publicKey: who,
+      signTransaction: <T,>(t: T) => w.signTransaction(t),
+      signAllTransactions: <T,>(ts: T[]) => (w.signAllTransactions ? w.signAllTransactions(ts) : Promise.all(ts.map((t) => w.signTransaction(t)))),
+    }
+    const receiver = new PythSolanaReceiver({ connection: conn, wallet: wallet as never })
+    // keep the posted update: it is the evidence finalize records in market.settlement
+    const builder = receiver.newTransactionBuilder({ closeUpdateAccounts: false })
+    await builder.addPostPriceUpdates(u.binary)
+    await builder.addPriceConsumerInstructions(async (get) => [
+      {
+        instruction: await buildFinalizeIx(program, m.ref, who, get('0x' + m.feed)),
+        signers: [],
+        computeUnits: FINALIZE_COMPUTE_UNITS, // tightComputeBudget otherwise starves the consumer
+      },
+    ])
+    const built = await builder.buildVersionedTransactions({ computeUnitPriceMicroLamports: 50_000, tightComputeBudget: true })
+    // the receiver's throwaway accounts sign first, then the wallet approves the batch once
+    built.forEach(({ tx, signers }) => signers.length && tx.sign(signers))
+    const signed = await wallet.signAllTransactions(built.map((b) => b.tx))
+    let sig = ''
+    for (const tx of signed) {
+      const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash()
+      sig = await conn.sendRawTransaction(tx.serialize())
+      const res = await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed')
+      if (res.value.err) {
+        const logs = (await conn.getTransaction(sig, { maxSupportedTransactionVersion: 0 }))?.meta?.logMessages ?? []
+        const d = decodeCovenantError({ logs })
+        return { ix: name, ok: false, sig, error: d.message ? `${d.name}: ${d.message}` : d.name, at }
+      }
     }
     return { ix: name, ok: true, sig, at }
   } catch (e) {

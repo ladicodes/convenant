@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { useClient } from '../lib/store'
 import { fmt } from '../lib/units'
@@ -9,6 +10,8 @@ import { clock } from '../lib/store'
 import type { Market } from '../lib/types'
 import { Icon } from '../components/Icon'
 import { gsap, reducedMotion, useGSAP } from '../lib/motion'
+
+const LivePromise = lazy(() => import('../devnet/LivePromise'))
 
 export function Landing() {
   const c = useClient()
@@ -54,7 +57,9 @@ export function Landing() {
           </div>
         </div>
 
-        <Promise m={covered} now={now} />
+        <Suspense fallback={<Promise m={covered} now={now} />}>
+          <LivePromise fallback={<Promise m={covered} now={now} />} />
+        </Suspense>
       </section>
 
       {/* ---------- 01 choice ---------- */}
@@ -85,7 +90,7 @@ function Promise({ m, now }: { m: Market; now: number }) {
   const cut = 1 - (m.deadline - m.cutoff) / span
   const left = Number(g.cap - g.issued)
   return (
-    <Link to={`/markets/${m.id}`} className="hx-card reveal d2">
+    <Link to={`/markets/${m.id}`} className="hx-card milk reveal d2">
       <span className="hx-q">{m.question}</span>
       <span className="hx-k">Results due in</span>
       <b className="hx-clock num">{clock(m.deadline - now)}</b>

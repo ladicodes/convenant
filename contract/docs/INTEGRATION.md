@@ -157,7 +157,10 @@ Useful amounts (base units): position cost `qty × cost_per_set`. Expiry refund 
 
 ## 6. Oracle posting workflow (operator CLI) and its limits
 
-Finalizing a market requires the **first** Pyth update at or after `observation_start`, fetched from Pyth Hermes. Hermes requires an API key, so finalization currently runs from the operator CLI on a machine that holds `PYTH_API_KEY` in a git-ignored `.env`. **The frontend never needs the key.**
+Finalizing a market requires the **first** Pyth update at or after `observation_start`, fetched from Pyth Hermes. Hermes requires an API key, held server-side only, never in the browser bundle. Two ways to settle:
+
+- **From the site:** the devnet market page shows *Settle with Pyth* once `observation_start` has passed. The browser asks the site's server route `GET /api/pyth-update?feed=<hex>&t=<observation_start>` (which holds `PYTH_API_KEY`) for the update, then the connected wallet posts it through the Pyth receiver (full Wormhole verification) and calls `finalize`, approving the batch once. See `frontend/server/api.ts`.
+- **From the operator CLI**, on a machine with `PYTH_API_KEY` in a git-ignored `.env`:
 
 ```bash
 pnpm cli finalize <creator> <marketId> --dry-run   # fetch from Hermes + pre-check only

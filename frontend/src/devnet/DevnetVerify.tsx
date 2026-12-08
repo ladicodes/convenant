@@ -9,7 +9,14 @@ import { useChainMarkets } from './hooks'
 import { phaseLabel } from './phase'
 
 const t = (s: number) =>
-  new Date(s * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' })
+  new Date(s * 1000).toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'UTC',
+  })
 
 /** Verify, against real accounts: the same checks, computed from what devnet returns right now. */
 export default function DevnetVerify() {
@@ -35,11 +42,31 @@ export default function DevnetVerify() {
 
   const owed = m.fundedReserve - m.totalClaimed - m.releasedAmount
   const checks: [string, string, string, boolean | null][] = [
-    ['Fully funded', 'Reserve covers every unit that can be sold', `${fmtTest(m.fundedReserve)} = 2 × ${m.maxSets} × ${fmtTest(m.benefitPerUnit)}`, m.fundedReserve === 2n * m.maxSets * m.benefitPerUnit],
+    [
+      'Fully funded',
+      'Reserve covers every unit that can be sold',
+      `${fmtTest(m.fundedReserve)} = 2 × ${m.maxSets} × ${fmtTest(m.benefitPerUnit)}`,
+      m.fundedReserve === 2n * m.maxSets * m.benefitPerUnit,
+    ],
     ['Within cap', 'No more sets sold than covered', `${m.issuedSets} ≤ ${m.maxSets}`, m.issuedSets <= m.maxSets],
-    ['No overpayment', 'Payouts never exceed the reserve', `${fmtTest(m.totalClaimed)} ≤ ${fmtTest(m.fundedReserve)}`, m.totalClaimed <= m.fundedReserve],
-    ['Money is in the vault', 'Reserve vault holds what is still owed', vault === null ? 'reading…' : `${fmtTest(vault)} ≥ ${fmtTest(owed)}`, vault === null ? null : vault >= owed],
-    ['Timeline in order', 'Entry closes, then price read, then deadline', `${t(m.cutoff)} ≤ ${t(m.observationStart)} < ${t(m.deadline)}`, m.cutoff <= m.observationStart && m.observationStart < m.observationEnd && m.observationEnd <= m.deadline],
+    [
+      'No overpayment',
+      'Payouts never exceed the reserve',
+      `${fmtTest(m.totalClaimed)} ≤ ${fmtTest(m.fundedReserve)}`,
+      m.totalClaimed <= m.fundedReserve,
+    ],
+    [
+      'Money is in the vault',
+      'Reserve vault holds what is still owed',
+      vault === null ? 'reading…' : `${fmtTest(vault)} ≥ ${fmtTest(owed)}`,
+      vault === null ? null : vault >= owed,
+    ],
+    [
+      'Timeline in order',
+      'Entry closes, then price read, then deadline',
+      `${t(m.cutoff)} ≤ ${t(m.observationStart)} < ${t(m.deadline)}`,
+      m.cutoff <= m.observationStart && m.observationStart < m.observationEnd && m.observationEnd <= m.deadline,
+    ],
   ]
   const done = checks.filter((c) => c[3] !== null)
   const pass = done.filter((c) => c[3]).length
@@ -52,7 +79,12 @@ export default function DevnetVerify() {
           <span className="muted">{markets.length}</span>
         </div>
         {markets.map((x) => (
-          <button key={x.address} className={`vf-acct ${x.address === m.address ? 'on' : ''}`} onClick={() => setSel(x.address)} aria-pressed={x.address === m.address}>
+          <button
+            key={x.address}
+            className={`vf-acct ${x.address === m.address ? 'on' : ''}`}
+            onClick={() => setSel(x.address)}
+            aria-pressed={x.address === m.address}
+          >
             <span className="vf-acct-q">{x.question}</span>
             <span className="vf2-sub muted">
               <span className="mono">{short(x.guarantee, 5)}</span> · {phaseLabel(x).text}
@@ -66,7 +98,10 @@ export default function DevnetVerify() {
           <div>
             <h2>{m.question}</h2>
             <span className={pass === done.length ? 'ok-text' : 'late-text'}>
-              {pass === done.length ? `All ${done.length} checks pass` : `${done.length - pass} of ${done.length} checks fail`} · read live from devnet
+              {pass === done.length
+                ? `All ${done.length} checks pass`
+                : `${done.length - pass} of ${done.length} checks fail`}{' '}
+              · read live from devnet
             </span>
           </div>
           <span className="dv-links">
@@ -94,7 +129,9 @@ export default function DevnetVerify() {
                   <span className="muted">{means}</span>
                 </td>
                 <td className="mono">{sum}</td>
-                <td className={ok === null ? 'muted' : ok ? 'ok-text' : 'late-text'}>{ok === null ? '…' : ok ? 'Pass' : 'Fail'}</td>
+                <td className={ok === null ? 'muted' : ok ? 'ok-text' : 'late-text'}>
+                  {ok === null ? '…' : ok ? 'Pass' : 'Fail'}
+                </td>
               </tr>
             ))}
           </tbody>

@@ -44,7 +44,10 @@ export default function DevnetPositions() {
         </div>
       ) : rows.length === 0 ? (
         <p className="muted dv-note">
-          No positions yet. <Link to="/markets" className="link">Browse devnet markets</Link>
+          No positions yet.{' '}
+          <Link to="/markets" className="link">
+            Browse devnet markets
+          </Link>
         </p>
       ) : (
         <ul className="dvp-list">

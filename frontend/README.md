@@ -2,26 +2,50 @@
 
 Frontend for Covenant: creator-funded settlement deadline protection for prediction markets on Solana.
 
-The UI currently runs against a simulated program (`src/lib/sim.ts`). It enforces the same rules the Anchor program will enforce: reserve lock, cap, cutoff, trigger timing, one claim per position, and timely release. Every action is recorded as a success or a rejection with an error code. When the devnet program ships, replace `CovenantClient` with an RPC-backed client that has the same methods. The pages do not need to change.
+It talks to the Covenant program on **devnet** (`HnXMqxFnn5NLACF7RWckLhw84kiAnrQ1ZHVdHoMGhdL6`, TEST mint `DizfqNmqAjzCBkREh3WAwmUAc9JUAYntQJGZo5gQHCyX`) through a browser wallet (Phantom, Solflare, Backpack, …). A simulated program (`src/lib/sim.ts`) with the same rules powers the no-wallet walkthrough and is labelled *simulated* wherever it shows.
 
 ## Run
 
 ```sh
 npm install
-npm run dev      # http://localhost:5173
-npm test         # simulator rule tests
+cp .env.example .env   # set PYTH_API_KEY to settle markets on time from the site
+npm run dev            # http://localhost:5173 (also serves /api)
+npm test               # simulator rule tests
 npm run build
 ```
 
+`.env` values have no `VITE_` prefix, so they stay on the server and never reach the browser bundle.
+
+## What runs on devnet
+
+| Instruction | Where in the UI |
+| --- | --- |
+| `create_market` | Creators → *Create & fund on devnet* |
+| `acquire_sets` | `/devnet/:market` ticket, landing hero, Blinks |
+| `finalize` | `/devnet/:market` → *Settle with Pyth* (from `observation_start` until the deadline) |
+| `expire` | `/devnet/:market` once the deadline passes unsettled |
+| `redeem`, `claim_benefit` | `/devnet/:market`, Portfolio → Devnet positions |
+| `release_reserve`, `recover_excess_reserve` | `/devnet/:market` (creator) |
+
+Live reads: Markets → *Live on devnet*, Leaderboard → *Live on devnet*, Creators → your reserves and record (connected wallet), Portfolio balance and positions (connected wallet), Verify.
+
+## Server routes (`server/api.ts`)
+
+Served by the Vite dev/preview server and, when deployed, by the functions in `api/` (Vercel layout, `vercel.json`).
+
+- `GET /api/pyth-update?feed=<hex>&t=<unix>`: the first Pyth update at or after `t`, fetched from Hermes with the server-held `PYTH_API_KEY`. The wallet then posts it through the Pyth receiver and calls `finalize`.
+- `GET|POST /api/actions/devnet/:market`: Solana Action (Blink). GET returns the card and 1 / 5 / 10 set buttons; POST returns an unsigned `acquire_sets` transaction for the caller.
+- `GET /actions.json`: maps `/devnet/*` links to the action, so a shared market link unfurls as a Blink.
+
 ## Routes
 
-- `/`: landing page with the protected and unprotected market comparison, worked example, two paths, enforced rules, scope boundary and FAQ
-- `/markets`: market grid with filters
-- `/markets/:id`: coverage record, positions and receipts, transaction log, and trader/creator actions
-  - `sol-expired`: late path (trigger, failed creator withdrawal, claim, redeem)
-  - `btc-timely`: on-time path (release reserve)
-- `/verify`: independent read of the raw guarantee account, with invariant checks
+- `/`: landing page; the hero card shows the next open devnet market
+- `/markets`: featured market (simulated feed), live devnet markets, creators, all markets
+- `/devnet/:market`: a real market, with every action above
+- `/markets/:id`: simulated walkthrough (`sol-expired` late path, `btc-timely` on-time path)
+- `/blinks`: load a post and buy from its live Blink
+- `/portfolio`, `/creators`, `/leaderboard`, `/verify`, `/how`
 
 ## Design references
 
-Yosuku (editorial black, column grid, corner frames, dial, serif italic) and PRDT (large mono countdown, square grid, live dot, entry/settlement bar). Only the brass accent marks funded reserve.
+Yosuku (editorial black, column grid, dial, serif italic) and PRDT (large mono countdown, entry/settlement bar). Brass marks funded reserve only; milk surfaces mark where you commit (sign in, trade). Light and dark themes share one token set (`src/styles/global.css`).

@@ -76,7 +76,7 @@ export function Featured() {
       </div>
 
       <div className="ft-col">
-        <Ticket m={m} />
+        <Ticket m={m} milk />
         <Watch />
       </div>
     </section>

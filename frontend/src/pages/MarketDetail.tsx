@@ -169,7 +169,7 @@ export function MarketDetail() {
 
           {/* -------- right: actions -------- */}
           <aside className="md-right">
-            <div className="pf-card actions">
+            <div className="pf-card actions milk">
               <Balance value={c.balance(address)} />
 
               {m.status === 'OPEN' && now < m.cutoff && role === 'trader' && (

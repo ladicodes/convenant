@@ -7,6 +7,7 @@ export interface Injected {
   connect(opts?: { onlyIfTrusted?: boolean }): Promise<unknown>
   disconnect(): Promise<void>
   signTransaction<T>(tx: T): Promise<T>
+  signAllTransactions?<T>(txs: T[]): Promise<T[]>
   on?(event: string, fn: (...a: unknown[]) => void): void
   off?(event: string, fn: (...a: unknown[]) => void): void
 }

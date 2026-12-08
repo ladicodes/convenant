@@ -10,6 +10,7 @@ import { useNow } from './ui'
 import { Mark } from './CreatorRow'
 import { Icon } from './Icon'
 import { Logo } from './Logo'
+import { setTheme, useTheme } from '../lib/theme'
 import { PROGRAM_ID, explorer } from '../lib/chain'
 import { WALLET_APPS, balances, connectWallet, detected, disconnectWallet, fmtTest, restoreWallet, useDevWallet } from '../lib/wallet'
 
@@ -118,11 +119,10 @@ function Wallet() {
     }
   }, [dw.address, dw.tick])
 
-  const other: Role = role === 'trader' ? 'creator' : 'trader'
-
   if (dw.address)
     return (
       <div className="wallet" ref={box}>
+        <ThemeButton />
         <button className="nav-bal" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu">
           <span className="num">{bal ? fmtTest(bal.test) : '…'}</span>
           <span className="nav-unit">TEST</span>
@@ -166,25 +166,7 @@ function Wallet() {
 
   return (
     <div className="wallet" ref={box}>
-      <button
-        className={`nav-icon ${role}`}
-        onClick={() => setRole(other)}
-        aria-label={`Acting as ${role}. Switch to ${other}.`}
-        title={`Acting as ${role} · switch to ${other}`}
-      >
-        {role === 'trader' ? (
-          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden>
-            <circle cx="10" cy="7" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
-            <path d="M3.5 17c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5" fill="none" stroke="currentColor" strokeWidth="1.4" />
-          </svg>
-        ) : (
-          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden>
-            <rect x="3" y="6" width="14" height="10" rx="2" fill="none" stroke="currentColor" strokeWidth="1.4" />
-            <path d="M7 6V4.5h6V6M3 10h14" fill="none" stroke="currentColor" strokeWidth="1.4" />
-          </svg>
-        )}
-      </button>
-
+        <ThemeButton />
       {!connected ? (
         <button className="nav-pill" onClick={() => setSignIn(true)}>
           Sign in
@@ -280,76 +262,138 @@ function SignIn({ onClose, onPick }: { onClose: () => void; onPick: (r: Role) =>
   }, [onClose])
 
   const found = WALLET_APPS.filter((w) => detected(w.name))
-  const missing = WALLET_APPS.filter((w) => !detected(w.name))
+  const [primary, ...others] = found
+  const connect = (name: string) => {
+    setTrying(name)
+    connectWallet(name)
+  }
 
   return createPortal(
     <div className="si-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="si milk" role="dialog" aria-modal="true" aria-labelledby="si-title">
+      <div className="si milk si2" role="dialog" aria-modal="true" aria-labelledby="si-title">
         <div className="si-head">
-          <div>
-            <h2 id="si-title">Sign in</h2>
-            <p>Connect a wallet on devnet, or try it with a funded test wallet.</p>
-          </div>
+          <h2 id="si-title">Sign in</h2>
           <button className="si-x" onClick={onClose} aria-label="Close">
-            <Icon name="x" />
+            <Icon name="x" size={16} />
           </button>
         </div>
 
-        <section className="si-sec">
-          <span className="si-label">Your wallet</span>
-          {found.length ? (
-            <div className="si-rows">
-              {found.map((w, i) => (
-                <button
-                  key={w.name}
-                  ref={i === 0 ? first : undefined}
-                  className="si-row"
-                  disabled={dw.busy}
-                  onClick={() => {
-                    setTrying(w.name)
-                    connectWallet(w.name)
-                  }}
-                >
-                  <span className="si-mono">{w.k}</span>
-                  <span className="si-txt">
-                    <b>{w.name}</b>
-                    <span>{dw.busy && trying === w.name ? 'Waiting for approval…' : 'Detected in this browser'}</span>
-                  </span>
-                  <Icon name="arrowRight" className="si-arr" />
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p className="si-empty">No Solana wallet found in this browser. Use a test wallet below.</p>
-          )}
-          {missing.length > 0 && <p className="si-also">Also works with {missing.map((w) => w.name).join(', ')}.</p>}
-          {dw.error && <p className="si-err">{dw.error}</p>}
-        </section>
+        <div className="si-cols">
+          <PhoneQR />
 
-        <section className="si-sec">
-          <span className="si-label">Test wallets</span>
-          <div className="si-rows">
-            {(['trader', 'creator'] as Role[]).map((r, i) => (
-              <button key={r} ref={!found.length && i === 0 ? first : undefined} className="si-row" onClick={() => onPick(r)}>
-                <span className="si-mono">
-                  <Icon name={r === 'trader' ? 'user' : 'vault'} size={15} />
+          <section className="si-side">
+            <span className="si-label">On this computer</span>
+            {primary ? (
+              <button ref={first} className="si-cta" disabled={dw.busy} onClick={() => connect(primary.name)}>
+                <span className="si-mono inv">{primary.k}</span>
+                {dw.busy && trying === primary.name ? 'Waiting for approval…' : `Continue with ${primary.name}`}
+              </button>
+            ) : (
+              <button ref={first} className="si-cta" onClick={() => onPick('trader')}>
+                <span className="si-mono inv">
+                  <Icon name="user" size={14} />
                 </span>
-                <span className="si-txt">
-                  <b>{r === 'trader' ? 'Trader' : 'Market creator'}</b>
-                  <span className="mono">
-                    {short(WALLETS[r], 4)} · {fmt(c.balance(WALLETS[r]))} test
-                  </span>
-                </span>
-                <Icon name="arrowRight" className="si-arr" />
+                Try it as a trader
+              </button>
+            )}
+            {others.map((w) => (
+              <button key={w.name} className="si-row" disabled={dw.busy} onClick={() => connect(w.name)}>
+                <span className="si-mono">{w.k}</span>
+                <b>{dw.busy && trying === w.name ? 'Waiting for approval…' : w.name}</b>
+                <Icon name="chevronRight" size={16} className="si-arr" />
               </button>
             ))}
-          </div>
-        </section>
-
-        <p className="si-foot">Devnet needs a little SOL for fees and TEST tokens from the deployer. Nothing here is real money.</p>
+            {(['trader', 'creator'] as Role[])
+              .filter((r) => primary || r !== 'trader')
+              .map((r) => (
+                <button key={r} className="si-row" onClick={() => onPick(r)}>
+                  <span className="si-mono">
+                    <Icon name={r === 'trader' ? 'user' : 'vault'} size={14} />
+                  </span>
+                  <b>
+                    {r === 'trader' ? 'Test trader' : 'Test market creator'}
+                    <small className="mono">{fmt(c.balance(WALLETS[r]))} test</small>
+                  </b>
+                  <Icon name="chevronRight" size={16} className="si-arr" />
+                </button>
+              ))}
+            {dw.error && <p className="si-err">{dw.error}</p>}
+            <div className="si-note">
+              <span className="si-note-i" aria-hidden>
+                ◎
+              </span>
+              <span>
+                {primary
+                  ? 'Set your wallet to devnet. You need a little devnet SOL for fees. Test wallets need nothing.'
+                  : 'No Solana wallet in this browser. Test wallets are funded and need no install or seed phrase.'}
+              </span>
+            </div>
+          </section>
+        </div>
       </div>
     </div>,
     document.body,
+  )
+}
+
+/** Opens this page inside Phantom's in-app browser on a phone, where the wallet is built in. */
+function PhoneQR() {
+  const [svg, setSvg] = useState('')
+  const [copied, setCopied] = useState(false)
+  const here = typeof window !== 'undefined' ? window.location.href : ''
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  const link = `https://phantom.app/ul/browse/${encodeURIComponent(here)}?ref=${encodeURIComponent(origin)}`
+  const local = /localhost|127\.0\.0\.1/.test(origin)
+  useEffect(() => {
+    let alive = true
+    import('qrcode').then((q) =>
+      q.toString(link, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#16140f', light: '#ffffff00' } }).then(
+        (s) => alive && setSvg(s),
+      ),
+    )
+    return () => {
+      alive = false
+    }
+  }, [link])
+  const copy = () => {
+    navigator.clipboard?.writeText(link).then(() => {
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1600)
+    })
+  }
+  return (
+    <section className="si-qr">
+      <div className="si-qr-code" aria-label="QR code that opens Covenant in Phantom on your phone" role="img">
+        {svg ? <span dangerouslySetInnerHTML={{ __html: svg }} /> : <span className="sk" />}
+      </div>
+      <b>Scan with your phone</b>
+      <p>It opens Covenant inside Phantom. Approve once, then trade from there.</p>
+      <div className="si-qr-actions">
+        <span className="si-chip">
+          <i className="live-dot" /> {local ? 'Local build: phone can’t reach it' : 'Devnet'}
+        </span>
+        <button type="button" className="si-chip btn-like" onClick={copy}>
+          {copied ? 'Copied' : 'Copy link'}
+        </button>
+      </div>
+    </section>
+  )
+}
+
+/** Light / dark switch: the round header control, sun in dark mode, moon in light. */
+function ThemeButton() {
+  const t = useTheme()
+  const next = t === 'dark' ? 'light' : 'dark'
+  return (
+    <button className="nav-icon theme-btn" onClick={() => setTheme(next)} aria-label={`Switch to ${next} mode`} title={`Switch to ${next} mode`}>
+      <svg className="t-sun" viewBox="0 0 20 20" width="16" height="16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+        <circle cx="10" cy="10" r="3.4" />
+        <path d="M10 2.5v1.8M10 15.7v1.8M2.5 10h1.8M15.7 10h1.8M4.7 4.7l1.3 1.3M14 14l1.3 1.3M4.7 15.3L6 14M14 6l1.3-1.3" />
+      </svg>
+      <svg className="t-moon" viewBox="0 0 20 20" width="16" height="16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
+        <path d="M16.2 12.4A6.6 6.6 0 0 1 7.6 3.8a6.6 6.6 0 1 0 8.6 8.6z" />
+      </svg>
+    </button>
   )
 }
 
