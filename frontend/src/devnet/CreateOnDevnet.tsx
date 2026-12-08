@@ -74,7 +74,7 @@ export default function CreateOnDevnet({ sets, rate, deadlineIn }: { sets: bigin
         </span>
       </label>
       <p className="cd-note muted">
-        Pyth {asset}/USD · 1.00 TEST per set · your wallet funds {fmtTest(reserve)} TEST
+        Pyth {asset}/USD · 1.00 cUSD per set · your wallet funds {fmtTest(reserve)} cUSD
         {bal && <> · you hold {fmtTest(bal.test)}</>}
       </p>
 
@@ -86,7 +86,7 @@ export default function CreateOnDevnet({ sets, rate, deadlineIn }: { sets: bigin
             : `Create & fund on devnet · ${fmtTest(reserve)}`}
       </button>
 
-      {short && w.address && <p className="cd-msg late-text">Not enough TEST in this wallet for the reserve.</p>}
+      {short && w.address && <p className="cd-msg late-text">Not enough cUSD in this wallet for the reserve.</p>}
       {res && !res.ok && <p className="cd-msg late-text">{res.error}</p>}
       {res?.ok && res.market && (
         <p className="cd-msg ok-text">

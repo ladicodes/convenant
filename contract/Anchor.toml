@@ -7,10 +7,10 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-covenant = "HnXMqxFnn5NLACF7RWckLhw84kiAnrQ1ZHVdHoMGhdL6"
+covenant = "3tQzbodFN3k4MsdrB2QB51YVsyQeDiD8FZiNCnCpPDhv"
 
 [programs.devnet]
-covenant = "HnXMqxFnn5NLACF7RWckLhw84kiAnrQ1ZHVdHoMGhdL6"
+covenant = "3tQzbodFN3k4MsdrB2QB51YVsyQeDiD8FZiNCnCpPDhv"
 
 [provider]
 cluster = "localnet"

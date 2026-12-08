@@ -12,7 +12,7 @@ import { Icon } from './Icon'
 import { Logo } from './Logo'
 import { setTheme, useTheme } from '../lib/theme'
 import { PROGRAM_ID, explorer } from '../lib/chain'
-import { WALLET_APPS, balances, connectWallet, detected, disconnectWallet, fmtTest, restoreWallet, useDevWallet } from '../lib/wallet'
+import { WALLET_APPS, balances, bump, connectWallet, detected, disconnectWallet, fmtTest, requestFaucet, restoreWallet, useDevWallet } from '../lib/wallet'
 
 const marketLabel = (m: Market) => `${m.question.split(' ')[0]} > ${m.strike.replace(/\.00$/, '')}`
 
@@ -107,6 +107,7 @@ function Wallet() {
   }, [open])
 
   const dw = useDevWallet()
+  const [drip, setDrip] = useState<string | null>(null)
   const [bal, setBal] = useState<{ sol: number; test: bigint } | null>(null)
   useEffect(() => {
     if (!dw.address) return setBal(null)
@@ -125,7 +126,7 @@ function Wallet() {
         <ThemeButton />
         <button className="nav-bal" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu">
           <span className="num">{bal ? fmtTest(bal.test) : '…'}</span>
-          <span className="nav-unit">TEST</span>
+          <span className="nav-unit">cUSD</span>
           <span className="nav-caret" aria-hidden>▾</span>
         </button>
         <button className="nav-addr" onClick={() => setOpen((o) => !o)} aria-label="Wallet menu">
@@ -146,8 +147,20 @@ function Wallet() {
               <span className="num">{bal ? fmtTest(bal.test) : '…'}</span>
             </a>
             <div className="wallet-actions">
+              <button
+                className="btn btn-sm"
+                disabled={drip === 'busy'}
+                onClick={async () => {
+                  setDrip('busy')
+                  const r = await requestFaucet(dw.address!)
+                  setDrip(r.message)
+                  if (r.ok) window.setTimeout(bump, 1500)
+                }}
+              >
+                {drip === 'busy' ? 'Minting…' : 'Get test cUSD'}
+              </button>
               <Link className="btn btn-sm" to="/markets" onClick={() => setOpen(false)}>
-                Devnet markets
+                Markets
               </Link>
               <button
                 className="btn btn-sm"
@@ -159,6 +172,15 @@ function Wallet() {
                 Disconnect
               </button>
             </div>
+            {drip && drip !== 'busy' && <p className="muted" style={{ margin: '8px 0 0', fontSize: 13 }}>{drip}</p>}
+            {bal && bal.sol < 0.01 && (
+              <p className="muted" style={{ margin: '8px 0 0', fontSize: 13 }}>
+                You need devnet SOL for fees:{' '}
+                <a href="https://faucet.solana.com" target="_blank" rel="noreferrer">
+                  faucet.solana.com
+                </a>
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -175,7 +197,7 @@ function Wallet() {
         <>
           <button className="nav-bal" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu">
             <span className="num">{fmt(c.balance(WALLETS[role]))}</span>
-            <span className="nav-unit">TEST</span>
+            <span className="nav-unit">cUSD</span>
             <span className="nav-caret" aria-hidden>▾</span>
           </button>
           <button className="nav-addr" onClick={() => setOpen((o) => !o)} aria-label="Wallet menu">

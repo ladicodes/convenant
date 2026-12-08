@@ -306,7 +306,7 @@ export default function DevnetMarket() {
               {w.address && (
                 <dl className="dv-wallet">
                   <div>
-                    <dt>TEST</dt>
+                    <dt>cUSD</dt>
                     <dd className="num">{bal ? fmtTest(bal.test) : '…'}</dd>
                   </div>
                   <div>
@@ -338,7 +338,7 @@ export default function DevnetMarket() {
               )}
               {w.address && bal && bal.test === 0n && m.phase === 'OPEN' && (
                 <p className="dv-warn">
-                  This wallet has no TEST tokens. Only the deployer can mint them, so ask them to send some to{' '}
+                  This wallet has no cUSD yet. Use “Get test cUSD” in the wallet menu, or send some to{' '}
                   <span className="mono">{short(w.address, 4)}</span>.
                 </p>
               )}

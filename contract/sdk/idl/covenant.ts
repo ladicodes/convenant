@@ -5,7 +5,7 @@
  * IDL can be found at `target/idl/covenant.json`.
  */
 export type Covenant = {
-  "address": "HnXMqxFnn5NLACF7RWckLhw84kiAnrQ1ZHVdHoMGhdL6",
+  "address": "3tQzbodFN3k4MsdrB2QB51YVsyQeDiD8FZiNCnCpPDhv",
   "metadata": {
     "name": "covenant",
     "version": "0.1.0",
@@ -127,6 +127,116 @@ export type Covenant = {
           "type": "u64"
         }
       ]
+    },
+    {
+      "name": "claimAmmBenefit",
+      "docs": [
+        "After expiry: pays the deadline benefit for the position's covered tokens (once)."
+      ],
+      "discriminator": [
+        121,
+        118,
+        76,
+        68,
+        65,
+        27,
+        13,
+        86
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "cover",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  99,
+                  111,
+                  118,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover.pmMarket",
+                "account": "ammCover"
+              }
+            ]
+          },
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateralMint",
+          "relations": [
+            "cover"
+          ]
+        },
+        {
+          "name": "reserveVault",
+          "writable": true,
+          "relations": [
+            "cover"
+          ]
+        },
+        {
+          "name": "ownerTokenAccount",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
     },
     {
       "name": "claimBenefit",
@@ -289,6 +399,502 @@ export type Covenant = {
         }
       ],
       "args": []
+    },
+    {
+      "name": "collectAmmFees",
+      "docs": [
+        "Permissionless: forwards the creator's pm-AMM swap fees to the creator."
+      ],
+      "discriminator": [
+        47,
+        25,
+        253,
+        86,
+        11,
+        21,
+        83,
+        159
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "signer": true
+        },
+        {
+          "name": "cover",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  99,
+                  111,
+                  118,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover.pmMarket",
+                "account": "ammCover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ammAuthority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover.pmMarket",
+                "account": "ammCover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "feeVault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  102,
+                  101,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateralMint",
+          "relations": [
+            "cover"
+          ]
+        },
+        {
+          "name": "creatorTokenAccount",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cover",
+      "docs": [
+        "Locks pm-AMM YES/NO tokens in escrow before the cutoff, making them eligible for the benefit."
+      ],
+      "discriminator": [
+        243,
+        19,
+        76,
+        120,
+        238,
+        126,
+        107,
+        141
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "cover",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  99,
+                  111,
+                  118,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover.pmMarket",
+                "account": "ammCover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "yesMint",
+          "relations": [
+            "cover"
+          ]
+        },
+        {
+          "name": "noMint",
+          "relations": [
+            "cover"
+          ]
+        },
+        {
+          "name": "escrowYes",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119,
+                  95,
+                  121,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "escrowNo",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119,
+                  95,
+                  110,
+                  111
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ownerYes",
+          "writable": true
+        },
+        {
+          "name": "ownerNo",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "yesAmount",
+          "type": "u64"
+        },
+        {
+          "name": "noAmount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "createAmmMarket",
+      "docs": [
+        "Creates a pm-AMM market (Covenant PDA as resolution authority) and funds its deadline reserve."
+      ],
+      "discriminator": [
+        150,
+        173,
+        88,
+        206,
+        75,
+        216,
+        236,
+        209
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "collateralMint"
+        },
+        {
+          "name": "cover",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  99,
+                  111,
+                  118,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pmMarket"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ammAuthority",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pmMarket"
+              }
+            ]
+          }
+        },
+        {
+          "name": "reserveVault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "feeVault",
+          "docs": [
+            "Receives the creator half of pm-AMM swap fees (pm-AMM pays fees to the market authority)."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  102,
+                  101,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creatorTokenAccount",
+          "writable": true
+        },
+        {
+          "name": "pmMarket",
+          "writable": true
+        },
+        {
+          "name": "yesMint",
+          "writable": true
+        },
+        {
+          "name": "noMint",
+          "writable": true
+        },
+        {
+          "name": "pmVault",
+          "writable": true
+        },
+        {
+          "name": "yesMetadata",
+          "writable": true
+        },
+        {
+          "name": "noMetadata",
+          "writable": true
+        },
+        {
+          "name": "tokenMetadataProgram",
+          "address": "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
+        },
+        {
+          "name": "pmAmmProgram",
+          "address": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "rent",
+          "address": "SysvarRent111111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "createAmmMarketParams"
+            }
+          }
+        }
+      ]
     },
     {
       "name": "createMarket",
@@ -544,6 +1150,56 @@ export type Covenant = {
       "args": []
     },
     {
+      "name": "expireAmm",
+      "docs": [
+        "Permissionless: after the deadline without settlement, triggers the guarantee."
+      ],
+      "discriminator": [
+        67,
+        205,
+        86,
+        253,
+        98,
+        141,
+        157,
+        172
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "signer": true
+        },
+        {
+          "name": "cover",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  99,
+                  111,
+                  118,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover.pmMarket",
+                "account": "ammCover"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "finalize",
       "docs": [
         "Permissionless: settles from the first authenticated Pyth update in the observation window."
@@ -594,6 +1250,100 @@ export type Covenant = {
         },
         {
           "name": "priceUpdate"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "finalizeAmm",
+      "docs": [
+        "Permissionless: settles from Pyth before the deadline and resolves the pm-AMM market."
+      ],
+      "discriminator": [
+        157,
+        72,
+        176,
+        43,
+        35,
+        246,
+        139,
+        231
+      ],
+      "accounts": [
+        {
+          "name": "finalizer",
+          "signer": true
+        },
+        {
+          "name": "cover",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  99,
+                  111,
+                  118,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover.pmMarket",
+                "account": "ammCover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ammAuthority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover.pmMarket",
+                "account": "ammCover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pmMarket",
+          "writable": true,
+          "relations": [
+            "cover"
+          ]
+        },
+        {
+          "name": "priceUpdate"
+        },
+        {
+          "name": "pmAmmProgram",
+          "address": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"
         }
       ],
       "args": []
@@ -839,6 +1589,77 @@ export type Covenant = {
       "args": []
     },
     {
+      "name": "releaseAmmReserve",
+      "docs": [
+        "Permissionless: returns reserve no covered position can claim to the creator."
+      ],
+      "discriminator": [
+        102,
+        68,
+        33,
+        187,
+        214,
+        45,
+        140,
+        121
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "signer": true
+        },
+        {
+          "name": "cover",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  99,
+                  111,
+                  118,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover.pmMarket",
+                "account": "ammCover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateralMint",
+          "relations": [
+            "cover"
+          ]
+        },
+        {
+          "name": "reserveVault",
+          "writable": true,
+          "relations": [
+            "cover"
+          ]
+        },
+        {
+          "name": "creatorTokenAccount",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "releaseReserve",
       "docs": [
         "Permissionless: after finalization, returns the accounted reserve to the creator."
@@ -966,9 +1787,484 @@ export type Covenant = {
         }
       ],
       "args": []
+    },
+    {
+      "name": "resolveAmmLate",
+      "docs": [
+        "Permissionless: after expiry, resolves the pm-AMM market from the committed Pyth rule."
+      ],
+      "discriminator": [
+        210,
+        94,
+        85,
+        156,
+        237,
+        198,
+        27,
+        62
+      ],
+      "accounts": [
+        {
+          "name": "finalizer",
+          "signer": true
+        },
+        {
+          "name": "cover",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  99,
+                  111,
+                  118,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover.pmMarket",
+                "account": "ammCover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ammAuthority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover.pmMarket",
+                "account": "ammCover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pmMarket",
+          "writable": true,
+          "relations": [
+            "cover"
+          ]
+        },
+        {
+          "name": "priceUpdate"
+        },
+        {
+          "name": "pmAmmProgram",
+          "address": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "uncover",
+      "docs": [
+        "Unlocks covered tokens before the cutoff."
+      ],
+      "discriminator": [
+        101,
+        83,
+        174,
+        199,
+        131,
+        211,
+        122,
+        111
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "cover",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  99,
+                  111,
+                  118,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover.pmMarket",
+                "account": "ammCover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "yesMint",
+          "relations": [
+            "cover"
+          ]
+        },
+        {
+          "name": "noMint",
+          "relations": [
+            "cover"
+          ]
+        },
+        {
+          "name": "escrowYes",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119,
+                  95,
+                  121,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "escrowNo",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119,
+                  95,
+                  110,
+                  111
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ownerYes",
+          "writable": true
+        },
+        {
+          "name": "ownerNo",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "yesAmount",
+          "type": "u64"
+        },
+        {
+          "name": "noAmount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "withdrawCovered",
+      "docs": [
+        "After settlement or expiry: returns the position's escrowed tokens (once)."
+      ],
+      "discriminator": [
+        111,
+        229,
+        121,
+        48,
+        67,
+        110,
+        244,
+        227
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "cover",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  99,
+                  111,
+                  118,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover.pmMarket",
+                "account": "ammCover"
+              }
+            ]
+          },
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "yesMint",
+          "relations": [
+            "cover"
+          ]
+        },
+        {
+          "name": "noMint",
+          "relations": [
+            "cover"
+          ]
+        },
+        {
+          "name": "escrowYes",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119,
+                  95,
+                  121,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "escrowNo",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  109,
+                  109,
+                  95,
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119,
+                  95,
+                  110,
+                  111
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "cover"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ownerYes",
+          "writable": true
+        },
+        {
+          "name": "ownerNo",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
     }
   ],
   "accounts": [
+    {
+      "name": "ammCover",
+      "discriminator": [
+        237,
+        218,
+        136,
+        19,
+        148,
+        212,
+        188,
+        128
+      ]
+    },
+    {
+      "name": "ammPosition",
+      "discriminator": [
+        34,
+        97,
+        105,
+        74,
+        17,
+        226,
+        212,
+        0
+      ]
+    },
     {
       "name": "guarantee",
       "discriminator": [
@@ -1010,6 +2306,110 @@ export type Covenant = {
     }
   ],
   "events": [
+    {
+      "name": "ammBenefitClaimed",
+      "discriminator": [
+        118,
+        97,
+        109,
+        84,
+        19,
+        5,
+        198,
+        47
+      ]
+    },
+    {
+      "name": "ammCoverChanged",
+      "discriminator": [
+        211,
+        98,
+        157,
+        108,
+        168,
+        90,
+        11,
+        58
+      ]
+    },
+    {
+      "name": "ammCoverExpired",
+      "discriminator": [
+        239,
+        79,
+        213,
+        224,
+        5,
+        241,
+        51,
+        6
+      ]
+    },
+    {
+      "name": "ammFeesCollected",
+      "discriminator": [
+        52,
+        168,
+        200,
+        204,
+        254,
+        238,
+        245,
+        191
+      ]
+    },
+    {
+      "name": "ammMarketCreated",
+      "discriminator": [
+        103,
+        66,
+        200,
+        159,
+        10,
+        124,
+        52,
+        111
+      ]
+    },
+    {
+      "name": "ammMarketResolved",
+      "discriminator": [
+        139,
+        73,
+        219,
+        157,
+        140,
+        32,
+        223,
+        3
+      ]
+    },
+    {
+      "name": "ammReserveReleased",
+      "discriminator": [
+        83,
+        241,
+        22,
+        15,
+        82,
+        47,
+        122,
+        133
+      ]
+    },
+    {
+      "name": "ammTokensWithdrawn",
+      "discriminator": [
+        122,
+        224,
+        137,
+        123,
+        212,
+        7,
+        118,
+        124
+      ]
+    },
     {
       "name": "benefitClaimed",
       "discriminator": [
@@ -1340,9 +2740,547 @@ export type Covenant = {
       "code": 6044,
       "name": "observationInFuture",
       "msg": "Oracle publish time is too far ahead of the cluster clock"
+    },
+    {
+      "code": 6045,
+      "name": "invalidAmmName",
+      "msg": "pm-AMM market name must be 1 to 64 bytes"
+    },
+    {
+      "code": 6046,
+      "name": "invalidAmmInitialPrice",
+      "msg": "pm-AMM initial price must be 0 or between 100 and 9900 basis points"
+    },
+    {
+      "code": 6047,
+      "name": "ammDurationTooShort",
+      "msg": "Participation cutoff must leave the pm-AMM its minimum trading duration"
+    },
+    {
+      "code": 6048,
+      "name": "invalidAmmTimeline",
+      "msg": "Observation must start at least the oracle clock skew after the cutoff"
+    },
+    {
+      "code": 6049,
+      "name": "invalidMaxCovered",
+      "msg": "Coverage cap must be a positive whole number of outcome tokens"
+    },
+    {
+      "code": 6050,
+      "name": "ammAddressMismatch",
+      "msg": "Account does not match the pm-AMM address derived for this market"
+    },
+    {
+      "code": 6051,
+      "name": "insufficientCovered",
+      "msg": "Uncover amount exceeds the covered balance"
+    },
+    {
+      "code": 6052,
+      "name": "tokensAlreadyWithdrawn",
+      "msg": "Covered tokens already withdrawn"
+    },
+    {
+      "code": 6053,
+      "name": "ammAlreadyResolved",
+      "msg": "pm-AMM market is already resolved"
+    },
+    {
+      "code": 6054,
+      "name": "nothingToCollect",
+      "msg": "No creator fees to collect"
     }
   ],
   "types": [
+    {
+      "name": "ammBenefitClaimed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "cover",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "coveredTokens",
+            "type": "u64"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "totalClaimed",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ammCover",
+      "docs": [
+        "PDA: [\"amm_cover\", pm_market]. A Covenant deadline guarantee wrapped around a pm-AMM market.",
+        "",
+        "Covenant creates the pm-AMM market with the `amm_authority` PDA as its resolution authority, so the",
+        "pm-AMM outcome can only be set by Covenant from an authenticated Pyth observation (`finalize_amm`,",
+        "`resolve_amm_late`). Traders buy and sell YES/NO on the pm-AMM curve, and lock (cover) the tokens",
+        "they hold before the participation cutoff to become eligible for the deadline benefit."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "pmMarket",
+            "docs": [
+              "pm-AMM market PDA [\"market\", amm_market_id] owned by the pm-AMM program."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "ammMarketId",
+            "type": "u64"
+          },
+          {
+            "name": "collateralMint",
+            "type": "pubkey"
+          },
+          {
+            "name": "yesMint",
+            "type": "pubkey"
+          },
+          {
+            "name": "noMint",
+            "type": "pubkey"
+          },
+          {
+            "name": "decimals",
+            "docs": [
+              "Decimals shared by collateral and outcome tokens (pm-AMM mints YES/NO with the collateral's)."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "oracleFeedId",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "thresholdPrice",
+            "type": "i64"
+          },
+          {
+            "name": "thresholdExpo",
+            "type": "i32"
+          },
+          {
+            "name": "maxConfidenceBps",
+            "type": "u16"
+          },
+          {
+            "name": "participationCutoff",
+            "type": "i64"
+          },
+          {
+            "name": "observationStart",
+            "type": "i64"
+          },
+          {
+            "name": "observationEnd",
+            "type": "i64"
+          },
+          {
+            "name": "settlementDeadline",
+            "type": "i64"
+          },
+          {
+            "name": "benefitPerToken",
+            "docs": [
+              "Benefit paid per whole covered outcome token (10^decimals base units), collateral base units."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "maxCovered",
+            "docs": [
+              "Cap on covered outcome tokens (YES + NO, base units); a multiple of 10^decimals."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "coveredTotal",
+            "docs": [
+              "Currently covered outcome tokens (YES + NO, base units). Frozen at the cutoff."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "reserveVault",
+            "type": "pubkey"
+          },
+          {
+            "name": "requiredReserve",
+            "type": "u64"
+          },
+          {
+            "name": "fundedReserve",
+            "type": "u64"
+          },
+          {
+            "name": "totalClaimed",
+            "type": "u64"
+          },
+          {
+            "name": "releasedAmount",
+            "type": "u64"
+          },
+          {
+            "name": "guaranteeStatus",
+            "type": {
+              "defined": {
+                "name": "guaranteeStatus"
+              }
+            }
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "marketStatus"
+              }
+            }
+          },
+          {
+            "name": "outcome",
+            "type": {
+              "defined": {
+                "name": "outcome"
+              }
+            }
+          },
+          {
+            "name": "ammResolved",
+            "docs": [
+              "True once Covenant has resolved the pm-AMM market (on time or late)."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "settlement",
+            "type": {
+              "defined": {
+                "name": "settlementEvidence"
+              }
+            }
+          },
+          {
+            "name": "createdAt",
+            "type": "i64"
+          },
+          {
+            "name": "expiredAt",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "authorityBump",
+            "type": "u8"
+          },
+          {
+            "name": "reserveVaultBump",
+            "type": "u8"
+          },
+          {
+            "name": "feeVaultBump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ammCoverChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "cover",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "covering",
+            "docs": [
+              "True when covering, false when uncovering."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "yesAmount",
+            "type": "u64"
+          },
+          {
+            "name": "noAmount",
+            "type": "u64"
+          },
+          {
+            "name": "positionYesCovered",
+            "type": "u64"
+          },
+          {
+            "name": "positionNoCovered",
+            "type": "u64"
+          },
+          {
+            "name": "coveredTotal",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ammCoverExpired",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "cover",
+            "type": "pubkey"
+          },
+          {
+            "name": "caller",
+            "type": "pubkey"
+          },
+          {
+            "name": "expiredAt",
+            "type": "i64"
+          },
+          {
+            "name": "coveredTotal",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ammFeesCollected",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "cover",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ammMarketCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "cover",
+            "type": "pubkey"
+          },
+          {
+            "name": "pmMarket",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "ammMarketId",
+            "type": "u64"
+          },
+          {
+            "name": "collateralMint",
+            "type": "pubkey"
+          },
+          {
+            "name": "benefitPerToken",
+            "type": "u64"
+          },
+          {
+            "name": "maxCovered",
+            "type": "u64"
+          },
+          {
+            "name": "reserveFunded",
+            "type": "u64"
+          },
+          {
+            "name": "participationCutoff",
+            "type": "i64"
+          },
+          {
+            "name": "settlementDeadline",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ammMarketResolved",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "cover",
+            "type": "pubkey"
+          },
+          {
+            "name": "pmMarket",
+            "type": "pubkey"
+          },
+          {
+            "name": "finalizer",
+            "type": "pubkey"
+          },
+          {
+            "name": "outcomeYes",
+            "type": "bool"
+          },
+          {
+            "name": "onTime",
+            "docs": [
+              "False when resolved after the deadline (the guarantee had already triggered)."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "priceUpdate",
+            "type": "pubkey"
+          },
+          {
+            "name": "price",
+            "type": "i64"
+          },
+          {
+            "name": "publishTime",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ammPosition",
+      "docs": [
+        "PDA: [\"amm_position\", cover, owner]. Outcome tokens this owner locked in the cover escrows."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "cover",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "yesCovered",
+            "type": "u64"
+          },
+          {
+            "name": "noCovered",
+            "type": "u64"
+          },
+          {
+            "name": "benefitClaimed",
+            "type": "bool"
+          },
+          {
+            "name": "benefitAmount",
+            "type": "u64"
+          },
+          {
+            "name": "tokensWithdrawn",
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ammReserveReleased",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "cover",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "outstandingLiability",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ammTokensWithdrawn",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "cover",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "yesAmount",
+            "type": "u64"
+          },
+          {
+            "name": "noAmount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
     {
       "name": "benefitClaimed",
       "type": {
@@ -1391,6 +3329,94 @@ export type Covenant = {
           {
             "name": "expiredPath",
             "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "createAmmMarketParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "ammMarketId",
+            "docs": [
+              "pm-AMM market id (global in the pm-AMM program; pick a random u64)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "initialPriceBps",
+            "docs": [
+              "pm-AMM seed price for YES: 0 (50/50) or 100..=9900 bps."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "oracleFeedId",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "thresholdPrice",
+            "type": "i64"
+          },
+          {
+            "name": "thresholdExpo",
+            "type": "i32"
+          },
+          {
+            "name": "maxConfidenceBps",
+            "type": "u16"
+          },
+          {
+            "name": "participationCutoff",
+            "docs": [
+              "Also the pm-AMM end_ts: trading and covering both stop here."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "observationStart",
+            "type": "i64"
+          },
+          {
+            "name": "observationEnd",
+            "type": "i64"
+          },
+          {
+            "name": "settlementDeadline",
+            "type": "i64"
+          },
+          {
+            "name": "benefitPerToken",
+            "type": "u64"
+          },
+          {
+            "name": "maxCovered",
+            "type": "u64"
+          },
+          {
+            "name": "expectedReserve",
+            "docs": [
+              "Creator's acknowledgement of the reserve to be debited; must equal the computed reserve."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "authorityFunding",
+            "docs": [
+              "Lamports moved to the authority PDA, which pays rent for the pm-AMM and Metaplex accounts."
+            ],
+            "type": "u64"
           }
         ]
       }

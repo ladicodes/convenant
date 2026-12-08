@@ -9,6 +9,7 @@ import { useNow, useReveal } from '../components/ui'
 import { Flip, gsap, reducedMotion } from '../lib/motion'
 
 const DevnetMarkets = lazy(() => import('../devnet/DevnetMarkets'))
+const AmmMarkets = lazy(() => import('../devnet/AmmMarkets'))
 
 const FILTERS = ['All', 'Protected', 'Open', 'Settled'] as const
 type F = (typeof FILTERS)[number]
@@ -55,6 +56,7 @@ export function Markets() {
       <div className="mk-wrap">
         <Featured />
         <Suspense fallback={<p className="muted">Reading devnet…</p>}>
+          <AmmMarkets />
           <DevnetMarkets />
         </Suspense>
         <CreatorRow />

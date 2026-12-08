@@ -21,25 +21,25 @@ const CREATOR = new PublicKey("EmxaQmLrYPdsmLzh1cCJ92muz6DCr5LeZ48ZWqsFU51X");
 const b58 = (o: Record<string, PublicKey>) =>
   Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.toBase58()]));
 
-describe("sdk: PDA derivation matches the deployed devnet accounts", () => {
+describe("sdk: PDA derivation is stable for the program id", () => {
   it("uses the deployed program id", () => {
     expect(PROGRAM_ID.toBase58()).to.equal(
-      "HnXMqxFnn5NLACF7RWckLhw84kiAnrQ1ZHVdHoMGhdL6"
+      "3tQzbodFN3k4MsdrB2QB51YVsyQeDiD8FZiNCnCpPDhv"
     );
   });
 
   it("derives the documented example markets (market id as u64 LE)", () => {
     expect(b58(marketAddresses(CREATOR, 1n))).to.deep.equal({
-      market: "5N3yWTeZiQFaC9PTqLjBPRKrnR8UivzYREN65a1Cjiag",
-      guarantee: "DPStnCJzmDR5KVp5LXN3qw4yQjZWbB5KSpstnowof3RE",
-      collateralVault: "5z3bARzWBHRWHbaBGEY8hskdDs1shCfieeLLq27Vqvme",
-      guaranteeVault: "4L5u1ZiAc2XSSMyHQ7ABSN7BiX1azxgvzSrYWUDReoDi",
+      market: "63pngjZP8BSjdwqoqpGvDrCK51pnzMfECGyYbMUEY58N",
+      guarantee: "2pVB84EuuuGP7TdTPWgrQyFrfCC5sAeQMFxkNjyZbufZ",
+      collateralVault: "5wjRD4jLvsrbCFb5SuFh3dqnh1WNyH8T3QMxx6waYkxP",
+      guaranteeVault: "BmcfmP84ooMTs3yehzLZC3xMJRHPCr2KGyPHTyVc6iq5",
     });
     expect(b58(marketAddresses(CREATOR, 1796664423210n))).to.deep.equal({
-      market: "Cwmi8K9tth5oW3kZiVSpzNjGjzPMU77Xx8VwgerUQUCB",
-      guarantee: "GC7Kbbg9G99i5pXDhCnU77wwZQZopea8qAh3sMAziCPz",
-      collateralVault: "2q2bxWSdj13Ethmputc8NAPEJQiUkQVBFrKoKCUbm3Dh",
-      guaranteeVault: "93UDUcxDdfxQgDeuw4NoHKqWNhbTD5pD9Ah7NurzQ7X1",
+      market: "Gkg2czwGazs6cKATCC3XvVg9dqtMrgr4jfGXyvmCF6JM",
+      guarantee: "7vE2dQ9EE56zunz9qntDCA5qxHGLzYwF1rnZyASkD1Bs",
+      collateralVault: "6udhqqVLMgjVXV4VCdzJ9ssnu5ELAfDqXG7zv6bocGzU",
+      guaranteeVault: "BWpbis7tEDxzNFyo3oxKDZW745q9Es9ZjB7zcVUCT8j2",
     });
     // number and bigint ids derive identically
     expect(marketAddresses(CREATOR, 1).market.toBase58()).to.equal(
@@ -104,10 +104,10 @@ describe("sdk: decodeCovenantError", () => {
     expect(d.message).to.contain("Blockhash not found");
   });
 
-  it("knows every program error in the IDL (6000..6044, contiguous)", () => {
+  it("knows every program error in the IDL (6000..6054, contiguous)", () => {
     const codes = idl.errors.map((e) => e.code);
     expect(codes[0]).to.equal(6000);
-    expect(codes.at(-1)).to.equal(6044);
+    expect(codes.at(-1)).to.equal(6054);
     expect(codes).to.deep.equal(codes.map((_, i) => 6000 + i));
     for (const c of codes)
       expect(decodeCovenantError({ code: c }).name).to.not.equal("Unknown");

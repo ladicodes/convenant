@@ -1,0 +1,241 @@
+{
+  "cluster": "devnet",
+  "programId": "3tQzbodFN3k4MsdrB2QB51YVsyQeDiD8FZiNCnCpPDhv",
+  "pmAmmProgramId": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+  "collateralMint": "BawPbCF2jXJ2qWJB7WzhafFgtiGQEcARAJcHpVA8FW7b",
+  "generatedAt": "2026-12-08T21:13:18.599Z",
+  "pythSettlementRun": true,
+  "markets": {
+    "expiry": {
+      "ammMarketId": "1796763917712275",
+      "pmMarket": "7EbhdZWNm8AGsr5mWAuVmHixh3d8QFoa9oUMEy8wRY7N",
+      "cover": "EnmpxhC4S1Qw7a5dnU6QMvEgnsd9B5sasmyt3wU9S6af",
+      "yesMint": "6Lr1roF63qHPjgzd5NsQCz9ovCvuPFdLbWooN2LTsmHZ",
+      "noMint": "BZqhteZZbpxLZFAoMBqvZ7ZCLsi4V7PL4YGNtUADzPRN"
+    },
+    "finalize": {
+      "ammMarketId": "1796763927270730",
+      "pmMarket": "C9Nggcr5dUekFrJK2ESPwc6Hz81NdDLL25ZCfKFi9s82",
+      "cover": "7j3LwHuLC4mtuXH7an6zPmwQQbRFD73XMkoXbYBpceRt",
+      "yesMint": "3rwGDrCARouEoHsvkzsToSFB3sz51ZuaFnPWSSECnHL2",
+      "noMint": "GGQfG4ujXdLeSKpd7fQRg4cCCz3pR8QYD7NYZTcFKVHj"
+    }
+  },
+  "amounts": {
+    "benefit": "3701701",
+    "creatorFees": "200000",
+    "coveredE": "37017017"
+  },
+  "checks": {
+    "pmAuthorityIsCovenantPda": true,
+    "pmEndTsIsCutoff": true,
+    "pmResolvedByCovenant": true,
+    "winningsPaidOnePerToken": true,
+    "finalizedReserveEmpty": true,
+    "benefitPaidExactly": true,
+    "expiredReserveEmpty": true,
+    "creatorFeeAccrued": true
+  },
+  "steps": [
+    {
+      "label": "fund ephemeral trader and stranger with SOL",
+      "ok": true,
+      "signature": "4pb96BEGSSjtrLFQhizmcUVoqVjXR2wTZF3mQizLuPhQtKRe9Ck5P2xxv1rwnWZoCwebaKHimaqM3A2oFg9kv9vr",
+      "explorer": "https://explorer.solana.com/tx/4pb96BEGSSjtrLFQhizmcUVoqVjXR2wTZF3mQizLuPhQtKRe9Ck5P2xxv1rwnWZoCwebaKHimaqM3A2oFg9kv9vr?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "protocol DAO mUSDC account exists (idempotent)",
+      "ok": true,
+      "signature": "3SamTEVacngamcn5fTyaDs2cXxhg2fPVNVRQe112NcSK6zaxJ1co384XNYAKgrJ2byT6qtuouYBKxh2jVhfcjVjK",
+      "explorer": "https://explorer.solana.com/tx/3SamTEVacngamcn5fTyaDs2cXxhg2fPVNVRQe112NcSK6zaxJ1co384XNYAKgrJ2byT6qtuouYBKxh2jVhfcjVjK?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "faucet mints 220 cUSD",
+      "ok": true,
+      "signature": "5uuuLNtVxkGaC6wZGLoKMxpASqh4Ncr3Ty9mgfjuaE1gWSSKh72yM46gxUtStKWbTLAbZmcwpMgZegqM991GZvtM",
+      "explorer": "https://explorer.solana.com/tx/5uuuLNtVxkGaC6wZGLoKMxpASqh4Ncr3Ty9mgfjuaE1gWSSKh72yM46gxUtStKWbTLAbZmcwpMgZegqM991GZvtM?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "faucet mints 40 cUSD",
+      "ok": true,
+      "signature": "5kBAk7nrK2H9J5ctyHLRGhGjV68WXQ8oFhV9g9rusvhSQ4ra3FLaVFLhFQrNsyvxCJw1zCf4UUNYpZjw7mGYzg6s",
+      "explorer": "https://explorer.solana.com/tx/5kBAk7nrK2H9J5ctyHLRGhGjV68WXQ8oFhV9g9rusvhSQ4ra3FLaVFLhFQrNsyvxCJw1zCf4UUNYpZjw7mGYzg6s?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "[E] create_amm_market (pm-AMM market created by CPI, reserve locked)",
+      "ok": true,
+      "signature": "2SLva58NjbcsVUctNgcBjcSLpUfuh6keeJ7sMy9etArc11jdzoDk3KZEPWK35wnyRPef2Dnbc9aaMGCtdMuUTMJX",
+      "explorer": "https://explorer.solana.com/tx/2SLva58NjbcsVUctNgcBjcSLpUfuh6keeJ7sMy9etArc11jdzoDk3KZEPWK35wnyRPef2Dnbc9aaMGCtdMuUTMJX?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "[E] creator seeds pm-AMM liquidity",
+      "ok": true,
+      "signature": "5mTkWomiCgnWUm8dCTrF1efPCTp929iBLazLLckZiKHnQKtPNsyCD1PdP4FY8SRq8XFuRy1kZSJZ9qDtxye1QZwF",
+      "explorer": "https://explorer.solana.com/tx/5mTkWomiCgnWUm8dCTrF1efPCTp929iBLazLLckZiKHnQKtPNsyCD1PdP4FY8SRq8XFuRy1kZSJZ9qDtxye1QZwF?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "[E] trader buys on the pm-AMM curve (swap)",
+      "ok": true,
+      "signature": "2iRQ3Snvuf8yK5JyCb1zKADCqViPGNSBMz1Ek2XaPSXZNveptvZfB8rpxWMFKXdrcR1mZRCczvNpHckuwSrxepiG",
+      "explorer": "https://explorer.solana.com/tx/2iRQ3Snvuf8yK5JyCb1zKADCqViPGNSBMz1Ek2XaPSXZNveptvZfB8rpxWMFKXdrcR1mZRCczvNpHckuwSrxepiG?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "[E] trader covers pm-AMM tokens",
+      "ok": true,
+      "signature": "4MeyMpnQbcDCMsmJLME5cHCPZtwiYo5Sqi4xFFAb1jhCSHKGG7rNBQGbpVFFk1umRYJ4fye8D3t5kRgZ8UBm8msj",
+      "explorer": "https://explorer.solana.com/tx/4MeyMpnQbcDCMsmJLME5cHCPZtwiYo5Sqi4xFFAb1jhCSHKGG7rNBQGbpVFFk1umRYJ4fye8D3t5kRgZ8UBm8msj?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "[F] create_amm_market (pm-AMM market created by CPI, reserve locked)",
+      "ok": true,
+      "signature": "482J9ZB88q2iFgrzPcExSNDsyQzHGLoJaCUUY8UpuSVhV7knQ6pDJNLREG9HfdwEvJGPLSf8JkNRCedVx9ZDgSEv",
+      "explorer": "https://explorer.solana.com/tx/482J9ZB88q2iFgrzPcExSNDsyQzHGLoJaCUUY8UpuSVhV7knQ6pDJNLREG9HfdwEvJGPLSf8JkNRCedVx9ZDgSEv?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "[F] creator seeds pm-AMM liquidity",
+      "ok": true,
+      "signature": "4HCsagokky39RcgyuKE1ohSvi92ZH9LC3VtcPyckoTbFsWuB1yhmBpWz2LyXdE3wy6xfbdr6hERV2ZPk32hKoh4f",
+      "explorer": "https://explorer.solana.com/tx/4HCsagokky39RcgyuKE1ohSvi92ZH9LC3VtcPyckoTbFsWuB1yhmBpWz2LyXdE3wy6xfbdr6hERV2ZPk32hKoh4f?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "[F] trader buys on the pm-AMM curve (swap)",
+      "ok": true,
+      "signature": "pUuh2YTG9JkevYwjvPc8PiPADgjycEiEY8rsE5yQiTFzGkmNzRSBX8jMNSuNwx2tEcXey9qoMK6LXm4MUSzEbB2",
+      "explorer": "https://explorer.solana.com/tx/pUuh2YTG9JkevYwjvPc8PiPADgjycEiEY8rsE5yQiTFzGkmNzRSBX8jMNSuNwx2tEcXey9qoMK6LXm4MUSzEbB2?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "[F] trader covers pm-AMM tokens",
+      "ok": true,
+      "signature": "mREMMGcYg9WQYgd1vUGKaJyzfonxuCaZTnMHNnSdMRCc7h4q7DjW4Upqic7MGAvuCsB2LHyZtDrJNCZS1qdKPBV",
+      "explorer": "https://explorer.solana.com/tx/mREMMGcYg9WQYgd1vUGKaJyzfonxuCaZTnMHNnSdMRCc7h4q7DjW4Upqic7MGAvuCsB2LHyZtDrJNCZS1qdKPBV?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "[E] cover after cutoff (attack)",
+      "ok": true,
+      "signature": "2wSxj5gLGCrfUJZFfomzbv97cKABwTgqZuzi4yW4nf5e3Gsqhsi7vEM8d7DnKMPuwbamX7mhn7fKcrZzxLBgJhpe",
+      "explorer": "https://explorer.solana.com/tx/2wSxj5gLGCrfUJZFfomzbv97cKABwTgqZuzi4yW4nf5e3Gsqhsi7vEM8d7DnKMPuwbamX7mhn7fKcrZzxLBgJhpe?cluster=devnet",
+      "error": "ParticipationClosed",
+      "code": 6016
+    },
+    {
+      "label": "[F] pyth receiver posts VAA (1)",
+      "ok": true,
+      "signature": "45g2zJvbfq1bDNz3QRMLz5xyZPRrmZCDExjkP8by7jpvvb7Le74orNuwH8dQ4dEybDLsV4YP2k6NZE9DNg99Cc8A",
+      "explorer": "https://explorer.solana.com/tx/45g2zJvbfq1bDNz3QRMLz5xyZPRrmZCDExjkP8by7jpvvb7Le74orNuwH8dQ4dEybDLsV4YP2k6NZE9DNg99Cc8A?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "[F] finalize_amm from authenticated Pyth (resolves the pm-AMM)",
+      "ok": true,
+      "signature": "4RYfsJ4zagwN5sKu4P6r9Cbki6QtC9U1LUvJaQNQzxBLg8M1FccQP5PxQRwye6Ng1hymE9pmqKjHKDoUqNQq4aQH",
+      "explorer": "https://explorer.solana.com/tx/4RYfsJ4zagwN5sKu4P6r9Cbki6QtC9U1LUvJaQNQzxBLg8M1FccQP5PxQRwye6Ng1hymE9pmqKjHKDoUqNQq4aQH?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "[F] withdraw covered tokens + claim pm-AMM winnings",
+      "ok": true,
+      "signature": "2ew5kV9PKkLtttV6G1uwzweU5oF6SSrdrJeBknd34uUV39ndVRtTpKGviooHVdBTRfC4QqAXmXccz4RXDpw7EHps",
+      "explorer": "https://explorer.solana.com/tx/2ew5kV9PKkLtttV6G1uwzweU5oF6SSrdrJeBknd34uUV39ndVRtTpKGviooHVdBTRfC4QqAXmXccz4RXDpw7EHps?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "[F] release reserve to creator",
+      "ok": true,
+      "signature": "53HEfmVHV43MZN3j3NtgjMQdKkh2brZY1Grx6aUuCAxwrA8TVe5W5j7MjkhRq12YSXrSPJ4xmTop5F4ExADTck8E",
+      "explorer": "https://explorer.solana.com/tx/53HEfmVHV43MZN3j3NtgjMQdKkh2brZY1Grx6aUuCAxwrA8TVe5W5j7MjkhRq12YSXrSPJ4xmTop5F4ExADTck8E?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "[E] expire_amm (permissionless)",
+      "ok": true,
+      "signature": "46Gb7a5M3ExMhtrDC5ATheFsgxHqsgNoZEHbuMgUX9KGX6M55r6pxdQmTkdq5h4rQskXEYnSs7nec9VvcK3G62c2",
+      "explorer": "https://explorer.solana.com/tx/46Gb7a5M3ExMhtrDC5ATheFsgxHqsgNoZEHbuMgUX9KGX6M55r6pxdQmTkdq5h4rQskXEYnSs7nec9VvcK3G62c2?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "[E] claim deadline benefit",
+      "ok": true,
+      "signature": "2ZWoRYbGudkbC4CodfvdtJhPmGGogvrULQXbFFVe9D3didEXzLbQieguRJ5KazFCFTQaWqJ9g7bEiXr96jyXmehB",
+      "explorer": "https://explorer.solana.com/tx/2ZWoRYbGudkbC4CodfvdtJhPmGGogvrULQXbFFVe9D3didEXzLbQieguRJ5KazFCFTQaWqJ9g7bEiXr96jyXmehB?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "[E] claim benefit twice (attack)",
+      "ok": true,
+      "signature": "4M7sJBT9Hoz28g2ptjXAY7H8PGZt9P9cfKXSWB98nmLHpkv2toSgzKLeAUa319NcnZMhhR3EMJngP4H3G41b4UiT",
+      "explorer": "https://explorer.solana.com/tx/4M7sJBT9Hoz28g2ptjXAY7H8PGZt9P9cfKXSWB98nmLHpkv2toSgzKLeAUa319NcnZMhhR3EMJngP4H3G41b4UiT?cluster=devnet",
+      "error": "BenefitAlreadyClaimed",
+      "code": 6027
+    },
+    {
+      "label": "[E] release excess reserve to creator",
+      "ok": true,
+      "signature": "3snWiM7dw3jyzrm648dj1YwLYbsaWTMdFoZN6UizNYTgcmVdr9uUGj9gyBpQQa7QsGgBnVar7cZKehghim55pUMb",
+      "explorer": "https://explorer.solana.com/tx/3snWiM7dw3jyzrm648dj1YwLYbsaWTMdFoZN6UizNYTgcmVdr9uUGj9gyBpQQa7QsGgBnVar7cZKehghim55pUMb?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "[E] collect creator swap fees",
+      "ok": true,
+      "signature": "VYeAuoQF31LVaTNPbZJwYU85T7yfhntLXFcUyJKZNXyaS1vKs1aZKkZzQr68DanqvWZoAx2udM3ytp9H5FZXxXB",
+      "explorer": "https://explorer.solana.com/tx/VYeAuoQF31LVaTNPbZJwYU85T7yfhntLXFcUyJKZNXyaS1vKs1aZKkZzQr68DanqvWZoAx2udM3ytp9H5FZXxXB?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "[E] withdraw covered tokens after expiry",
+      "ok": true,
+      "signature": "btKHi5Rfqdb6RxnA6vTgRZs9UJgNEDpB1nB1dSuupSoDcbER9zUzZYhd5mbksB7cxyYrwyorWDYh7FAqXX7nsUt",
+      "explorer": "https://explorer.solana.com/tx/btKHi5Rfqdb6RxnA6vTgRZs9UJgNEDpB1nB1dSuupSoDcbER9zUzZYhd5mbksB7cxyYrwyorWDYh7FAqXX7nsUt?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "return leftover SOL from ephemeral key",
+      "ok": true,
+      "signature": "2FEsq2eU9XYiWWNiVHdbZmcmvhV8YtkKT5TNcTNwnAK25L74oukqy351viTDu8EDEh96EhMm8tSV2kx7RvoaFNyd",
+      "explorer": "https://explorer.solana.com/tx/2FEsq2eU9XYiWWNiVHdbZmcmvhV8YtkKT5TNcTNwnAK25L74oukqy351viTDu8EDEh96EhMm8tSV2kx7RvoaFNyd?cluster=devnet",
+      "error": null,
+      "code": null
+    },
+    {
+      "label": "return leftover SOL from ephemeral key",
+      "ok": true,
+      "signature": "3DJw5NXJFTVDxTc7paXw12z5dsoMtgYEYk1zrBjKTwHo9ATw17GNQcEGSP5ooshfpd1fM219rNFfG8M7Pct36mFd",
+      "explorer": "https://explorer.solana.com/tx/3DJw5NXJFTVDxTc7paXw12z5dsoMtgYEYk1zrBjKTwHo9ATw17GNQcEGSP5ooshfpd1fM219rNFfG8M7Pct36mFd?cluster=devnet",
+      "error": null,
+      "code": null
+    }
+  ]
+}

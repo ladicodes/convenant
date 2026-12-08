@@ -112,7 +112,7 @@ async function rpc<T>(method: string, params: unknown[]): Promise<T> {
   return body.result as T
 }
 
-/** SOL and TEST balances of an address, straight from devnet RPC. */
+/** SOL and cUSD balances of an address, straight from devnet RPC. */
 export async function balances(owner: string): Promise<{ sol: number; test: bigint; hasTokenAccount: boolean }> {
   const [sol, toks] = await Promise.all([
     rpc<{ value: number }>('getBalance', [owner, { commitment: 'confirmed' }]),
@@ -129,4 +129,19 @@ export const fmtTest = (v: bigint) => {
   const d = 10n ** BigInt(TOKEN_DECIMALS)
   const cents = (v * 100n) / d
   return `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`
+}
+
+/** Asks the site's faucet for test cUSD (rate-limited per wallet). */
+export async function requestFaucet(owner: string): Promise<{ ok: boolean; message: string; sig?: string }> {
+  try {
+    const r = await fetch('/api/faucet', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ wallet: owner }),
+    })
+    const b = (await r.json()) as { signature?: string; error?: string; amount?: string }
+    return r.ok ? { ok: true, message: `Sent ${b.amount ?? ''} cUSD`, sig: b.signature } : { ok: false, message: b.error ?? `Faucet answered ${r.status}` }
+  } catch (e) {
+    return { ok: false, message: (e as Error).message }
+  }
 }

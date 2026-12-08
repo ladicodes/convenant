@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react'
 
 /** Deployed Covenant program on Solana devnet. */
-export const PROGRAM_ID = 'HnXMqxFnn5NLACF7RWckLhw84kiAnrQ1ZHVdHoMGhdL6'
-export const TEST_MINT = 'DizfqNmqAjzCBkREh3WAwmUAc9JUAYntQJGZo5gQHCyX'
+export const PROGRAM_ID = '3tQzbodFN3k4MsdrB2QB51YVsyQeDiD8FZiNCnCpPDhv'
+/** Covenant's devnet test dollar (cUSD): collateral for pm-AMM markets and reserves. Free from /api/faucet. */
+export const COLLATERAL_MINT = 'BawPbCF2jXJ2qWJB7WzhafFgtiGQEcARAJcHpVA8FW7b'
+/** Kept for the original complete-set markets, which use the same collateral. */
+export const TEST_MINT = COLLATERAL_MINT
+export const TOKEN_SYMBOL = 'cUSD'
+/** Predict pm-AMM program. */
+export const PM_AMM_PROGRAM_ID = 'GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y'
 export const TOKEN_DECIMALS = 6
 export const CLUSTER = 'devnet'
-export const RPC_URL = 'https://api.devnet.solana.com'
+/** Public devnet RPC rate-limits heavily; set VITE_RPC_URL (e.g. a Helius/Triton devnet URL) for real traffic. */
+export const RPC_URL: string = import.meta.env.VITE_RPC_URL || 'https://api.devnet.solana.com'
 
 export const explorer = (address: string, kind: 'address' | 'tx' = 'address') =>
   `https://explorer.solana.com/${kind}/${address}?cluster=${CLUSTER}`

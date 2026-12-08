@@ -59,7 +59,7 @@ export default function LivePromise({ fallback }: { fallback: ReactNode }) {
         </div>
       </dl>
       <span className="hx-sides">
-        <span className="y hx-one">Buy a set · {fmtTest(m.costPerSet)} TEST</span>
+        <span className="y hx-one">Buy a set · {fmtTest(m.costPerSet)} cUSD</span>
       </span>
       <span className="hx-foot muted">No result when the clock hits zero? Anyone can trigger the payout.</span>
     </Link>

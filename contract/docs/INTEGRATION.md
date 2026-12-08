@@ -8,9 +8,9 @@ Paths below are relative to `contract/`.
 
 | | |
 |---|---|
-| Program ID | [`HnXMqxFnn5NLACF7RWckLhw84kiAnrQ1ZHVdHoMGhdL6`](https://explorer.solana.com/address/HnXMqxFnn5NLACF7RWckLhw84kiAnrQ1ZHVdHoMGhdL6?cluster=devnet) |
+| Program ID | [`3tQzbodFN3k4MsdrB2QB51YVsyQeDiD8FZiNCnCpPDhv`](https://explorer.solana.com/address/3tQzbodFN3k4MsdrB2QB51YVsyQeDiD8FZiNCnCpPDhv?cluster=devnet) |
 | Cluster | devnet, RPC `https://api.devnet.solana.com`, commitment `confirmed` |
-| Test token (collateral) | [`DizfqNmqAjzCBkREh3WAwmUAc9JUAYntQJGZo5gQHCyX`](https://explorer.solana.com/address/DizfqNmqAjzCBkREh3WAwmUAc9JUAYntQJGZo5gQHCyX?cluster=devnet): **6 decimals** (1 token = 1,000,000 base units), no freeze authority, worthless test token |
+| Collateral (devnet cUSD) | [`BawPbCF2jXJ2qWJB7WzhafFgtiGQEcARAJcHpVA8FW7b`](https://explorer.solana.com/address/BawPbCF2jXJ2qWJB7WzhafFgtiGQEcARAJcHpVA8FW7b?cluster=devnet): **6 decimals** (1 token = 1,000,000 base units), no freeze authority, worthless test token |
 | Oracle | Pyth Core receiver `rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ`; example feed SOL/USD `ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d` |
 | IDL | `sdk/idl/covenant.json` (types: `sdk/idl/covenant.ts`) |
 | SDK | `sdk/index.ts`: PDAs, accounting helpers, `marketPhase`, `checkObservation`, `parsePriceUpdateV2`. `sdk/builders.ts`: one builder per instruction, plus `decodeCovenantError` |
@@ -56,7 +56,7 @@ import { useAnchorWallet, useConnection } from "@solana/wallet-adapter-react";
 import { PublicKey, Transaction } from "@solana/web3.js";
 import { createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";
 
-const MINT = new PublicKey("DizfqNmqAjzCBkREh3WAwmUAc9JUAYntQJGZo5gQHCyX");
+const MINT = new PublicKey("BawPbCF2jXJ2qWJB7WzhafFgtiGQEcARAJcHpVA8FW7b");
 
 function useCovenant() {
   const { connection } = useConnection();          // ConnectionProvider endpoint = devnet RPC
@@ -152,7 +152,8 @@ Useful amounts (base units): position cost `qty × cost_per_set`. Expiry refund 
 ## 5. Test wallets and demo tokens
 
 - **Devnet SOL:** `solana airdrop 1 <WALLET> -u devnet` or https://faucet.solana.com. About 0.01 SOL covers a position (≈0.0017 SOL rent), a token account (≈0.002 SOL) and fees.
-- **Demo tokens:** only the mint authority (the deployer) can mint. There is deliberately no public faucet or minting instruction. Ask the deployer to run `spl-token create-account DizfqNmqAjzCBkREh3WAwmUAc9JUAYntQJGZo5gQHCyX --owner <WALLET> -u devnet` (if the wallet has no token account yet) and then `spl-token mint DizfqNmqAjzCBkREh3WAwmUAc9JUAYntQJGZo5gQHCyX 100 --recipient-owner <WALLET> -u devnet`, or have a holder transfer tokens.
+- **Demo tokens (cUSD):** the site's wallet menu has *Get test cUSD* (`POST /api/faucet`, 1,000 per wallet every 10 minutes). Scripts mint with the faucet key in `.secrets/faucet-keypair.json`.
+- **pm-AMM program:** Predict `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`. SDK helpers for addresses, swaps and the cover lifecycle are in `sdk/amm.ts`.
 - **Your own mint** (for creating markets): `pnpm cli setup-mint` creates a 6-decimal mint without a freeze authority (mints with a freeze authority are rejected).
 
 ## 6. Oracle posting workflow (operator CLI) and its limits
@@ -174,14 +175,14 @@ pnpm cli finalize <creator> <marketId>             # post through the Pyth recei
 The scripts run end to end on devnet using the local wallet as creator, plus ephemeral participant and third-party keys:
 
 ```bash
-pnpm verify:timely --mint=DizfqNmqAjzCBkREh3WAwmUAc9JUAYntQJGZo5gQHCyX   # promise kept (needs PYTH_API_KEY), ~2 min
-pnpm verify:expiry --mint=DizfqNmqAjzCBkREh3WAwmUAc9JUAYntQJGZo5gQHCyX   # promise broken, ~2 min
+pnpm verify:timely --mint=BawPbCF2jXJ2qWJB7WzhafFgtiGQEcARAJcHpVA8FW7b   # promise kept (needs PYTH_API_KEY), ~2 min
+pnpm verify:expiry --mint=BawPbCF2jXJ2qWJB7WzhafFgtiGQEcARAJcHpVA8FW7b   # promise broken, ~2 min
 ```
 
 To drive a market from the UI instead, create a short market with the CLI and let users act in the browser:
 
 ```bash
-pnpm cli create-market DizfqNmqAjzCBkREh3WAwmUAc9JUAYntQJGZo5gQHCyX 42 --cutoff-in=300 --buffer=30 --window=60 --deadline-after-start=300
+pnpm cli create-market BawPbCF2jXJ2qWJB7WzhafFgtiGQEcARAJcHpVA8FW7b 42 --cutoff-in=300 --buffer=30 --window=60 --deadline-after-start=300
 # users acquire in the UI before the cutoff, then either:
 pnpm cli finalize <creator> 42      # promise kept: UI shows FINALIZED → redeem; anyone can release the reserve
 # ...or do nothing until the deadline: UI shows EXPIRABLE → expire, then redeem + claim
@@ -190,55 +191,79 @@ pnpm cli status <creator> 42        # balances, phase, recoverable reserve
 
 ## 8. Confirmed devnet transactions
 
-All transactions below ran against the current deployed binary on 2026-12-07. Rejected rows are intentional attacks that failed on-chain. Full data: `docs/devnet-timely-evidence.json` and `docs/devnet-expiry-evidence.json`.
+All transactions below ran against the current deployed binary (`3tQzbodFN3k4MsdrB2QB51YVsyQeDiD8FZiNCnCpPDhv`) on 2026-12-08. Rejected rows are intentional attacks that failed on-chain. Full data: `docs/devnet-amm-evidence.json`, `docs/devnet-timely-evidence.json` and `docs/devnet-expiry-evidence.json`.
+
+### pm-AMM markets, both paths (`pnpm verify:amm`)
+
+Market F settles on time from Pyth (`finalize_amm` resolves the pm-AMM); market E misses its deadline and pays covered holders from the reserve.
+
+| Step | Result | Transaction |
+|---|---|---|
+| fund ephemeral trader and stranger with SOL | confirmed | [`4pb96BEGSSjt…`](https://explorer.solana.com/tx/4pb96BEGSSjtrLFQhizmcUVoqVjXR2wTZF3mQizLuPhQtKRe9Ck5P2xxv1rwnWZoCwebaKHimaqM3A2oFg9kv9vr?cluster=devnet) |
+| protocol DAO mUSDC account exists (idempotent) | confirmed | [`3SamTEVacnga…`](https://explorer.solana.com/tx/3SamTEVacngamcn5fTyaDs2cXxhg2fPVNVRQe112NcSK6zaxJ1co384XNYAKgrJ2byT6qtuouYBKxh2jVhfcjVjK?cluster=devnet) |
+| faucet mints 220 cUSD | confirmed | [`5uuuLNtVxkGa…`](https://explorer.solana.com/tx/5uuuLNtVxkGaC6wZGLoKMxpASqh4Ncr3Ty9mgfjuaE1gWSSKh72yM46gxUtStKWbTLAbZmcwpMgZegqM991GZvtM?cluster=devnet) |
+| faucet mints 40 cUSD | confirmed | [`5kBAk7nrK2H9…`](https://explorer.solana.com/tx/5kBAk7nrK2H9J5ctyHLRGhGjV68WXQ8oFhV9g9rusvhSQ4ra3FLaVFLhFQrNsyvxCJw1zCf4UUNYpZjw7mGYzg6s?cluster=devnet) |
+| [E] create_amm_market (pm-AMM market created by CPI, reserve locked) | confirmed | [`2SLva58Njbcs…`](https://explorer.solana.com/tx/2SLva58NjbcsVUctNgcBjcSLpUfuh6keeJ7sMy9etArc11jdzoDk3KZEPWK35wnyRPef2Dnbc9aaMGCtdMuUTMJX?cluster=devnet) |
+| [E] creator seeds pm-AMM liquidity | confirmed | [`5mTkWomiCgnW…`](https://explorer.solana.com/tx/5mTkWomiCgnWUm8dCTrF1efPCTp929iBLazLLckZiKHnQKtPNsyCD1PdP4FY8SRq8XFuRy1kZSJZ9qDtxye1QZwF?cluster=devnet) |
+| [E] trader buys on the pm-AMM curve (swap) | confirmed | [`2iRQ3Snvuf8y…`](https://explorer.solana.com/tx/2iRQ3Snvuf8yK5JyCb1zKADCqViPGNSBMz1Ek2XaPSXZNveptvZfB8rpxWMFKXdrcR1mZRCczvNpHckuwSrxepiG?cluster=devnet) |
+| [E] trader covers pm-AMM tokens | confirmed | [`4MeyMpnQbcDC…`](https://explorer.solana.com/tx/4MeyMpnQbcDCMsmJLME5cHCPZtwiYo5Sqi4xFFAb1jhCSHKGG7rNBQGbpVFFk1umRYJ4fye8D3t5kRgZ8UBm8msj?cluster=devnet) |
+| [F] create_amm_market (pm-AMM market created by CPI, reserve locked) | confirmed | [`482J9ZB88q2i…`](https://explorer.solana.com/tx/482J9ZB88q2iFgrzPcExSNDsyQzHGLoJaCUUY8UpuSVhV7knQ6pDJNLREG9HfdwEvJGPLSf8JkNRCedVx9ZDgSEv?cluster=devnet) |
+| [F] creator seeds pm-AMM liquidity | confirmed | [`4HCsagokky39…`](https://explorer.solana.com/tx/4HCsagokky39RcgyuKE1ohSvi92ZH9LC3VtcPyckoTbFsWuB1yhmBpWz2LyXdE3wy6xfbdr6hERV2ZPk32hKoh4f?cluster=devnet) |
+| [F] trader buys on the pm-AMM curve (swap) | confirmed | [`pUuh2YTG9Jke…`](https://explorer.solana.com/tx/pUuh2YTG9JkevYwjvPc8PiPADgjycEiEY8rsE5yQiTFzGkmNzRSBX8jMNSuNwx2tEcXey9qoMK6LXm4MUSzEbB2?cluster=devnet) |
+| [F] trader covers pm-AMM tokens | confirmed | [`mREMMGcYg9WQ…`](https://explorer.solana.com/tx/mREMMGcYg9WQYgd1vUGKaJyzfonxuCaZTnMHNnSdMRCc7h4q7DjW4Upqic7MGAvuCsB2LHyZtDrJNCZS1qdKPBV?cluster=devnet) |
+| [E] cover after cutoff (attack) | rejected: `ParticipationClosed` (6016) | [`2wSxj5gLGCrf…`](https://explorer.solana.com/tx/2wSxj5gLGCrfUJZFfomzbv97cKABwTgqZuzi4yW4nf5e3Gsqhsi7vEM8d7DnKMPuwbamX7mhn7fKcrZzxLBgJhpe?cluster=devnet) |
+| [F] pyth receiver posts VAA (1) | confirmed | [`45g2zJvbfq1b…`](https://explorer.solana.com/tx/45g2zJvbfq1bDNz3QRMLz5xyZPRrmZCDExjkP8by7jpvvb7Le74orNuwH8dQ4dEybDLsV4YP2k6NZE9DNg99Cc8A?cluster=devnet) |
+| [F] finalize_amm from authenticated Pyth (resolves the pm-AMM) | confirmed | [`4RYfsJ4zagwN…`](https://explorer.solana.com/tx/4RYfsJ4zagwN5sKu4P6r9Cbki6QtC9U1LUvJaQNQzxBLg8M1FccQP5PxQRwye6Ng1hymE9pmqKjHKDoUqNQq4aQH?cluster=devnet) |
+| [F] withdraw covered tokens + claim pm-AMM winnings | confirmed | [`2ew5kV9PKkLt…`](https://explorer.solana.com/tx/2ew5kV9PKkLtttV6G1uwzweU5oF6SSrdrJeBknd34uUV39ndVRtTpKGviooHVdBTRfC4QqAXmXccz4RXDpw7EHps?cluster=devnet) |
+| [F] release reserve to creator | confirmed | [`53HEfmVHV43M…`](https://explorer.solana.com/tx/53HEfmVHV43MZN3j3NtgjMQdKkh2brZY1Grx6aUuCAxwrA8TVe5W5j7MjkhRq12YSXrSPJ4xmTop5F4ExADTck8E?cluster=devnet) |
+| [E] expire_amm (permissionless) | confirmed | [`46Gb7a5M3ExM…`](https://explorer.solana.com/tx/46Gb7a5M3ExMhtrDC5ATheFsgxHqsgNoZEHbuMgUX9KGX6M55r6pxdQmTkdq5h4rQskXEYnSs7nec9VvcK3G62c2?cluster=devnet) |
+| [E] claim deadline benefit | confirmed | [`2ZWoRYbGudkb…`](https://explorer.solana.com/tx/2ZWoRYbGudkbC4CodfvdtJhPmGGogvrULQXbFFVe9D3didEXzLbQieguRJ5KazFCFTQaWqJ9g7bEiXr96jyXmehB?cluster=devnet) |
+| [E] claim benefit twice (attack) | rejected: `BenefitAlreadyClaimed` (6027) | [`4M7sJBT9Hoz2…`](https://explorer.solana.com/tx/4M7sJBT9Hoz28g2ptjXAY7H8PGZt9P9cfKXSWB98nmLHpkv2toSgzKLeAUa319NcnZMhhR3EMJngP4H3G41b4UiT?cluster=devnet) |
+| [E] release excess reserve to creator | confirmed | [`3snWiM7dw3jy…`](https://explorer.solana.com/tx/3snWiM7dw3jyzrm648dj1YwLYbsaWTMdFoZN6UizNYTgcmVdr9uUGj9gyBpQQa7QsGgBnVar7cZKehghim55pUMb?cluster=devnet) |
+| [E] collect creator swap fees | confirmed | [`VYeAuoQF31LV…`](https://explorer.solana.com/tx/VYeAuoQF31LVaTNPbZJwYU85T7yfhntLXFcUyJKZNXyaS1vKs1aZKkZzQr68DanqvWZoAx2udM3ytp9H5FZXxXB?cluster=devnet) |
+| [E] withdraw covered tokens after expiry | confirmed | [`btKHi5Rfqdb6…`](https://explorer.solana.com/tx/btKHi5Rfqdb6RxnA6vTgRZs9UJgNEDpB1nB1dSuupSoDcbER9zUzZYhd5mbksB7cxyYrwyorWDYh7FAqXX7nsUt?cluster=devnet) |
+| return leftover SOL from ephemeral key | confirmed | [`2FEsq2eU9XYi…`](https://explorer.solana.com/tx/2FEsq2eU9XYiWWNiVHdbZmcmvhV8YtkKT5TNcTNwnAK25L74oukqy351viTDu8EDEh96EhMm8tSV2kx7RvoaFNyd?cluster=devnet) |
+| return leftover SOL from ephemeral key | confirmed | [`3DJw5NXJFTVD…`](https://explorer.solana.com/tx/3DJw5NXJFTVDxTc7paXw12z5dsoMtgYEYk1zrBjKTwHo9ATw17GNQcEGSP5ooshfpd1fM219rNFfG8M7Pct36mFd?cluster=devnet) |
 
 ### Promise kept: authenticated Pyth settlement (`pnpm verify:timely`)
 
 | Step | Result | Transaction |
 |---|---|---|
-| fund ephemeral participant + third party with SOL | confirmed | [`rKaemZoWVLP7…`](https://explorer.solana.com/tx/rKaemZoWVLP7cZVfyiQNa9NdmfTxdL1StRPWCtDqEeLd9Key7D7qRB1MtPgQMdjUSNaJt8weGAT6dn5ooy5StF8?cluster=devnet) |
-| create_market: creator funds 20-token guarantee | confirmed | [`3GJBLhj8Yo5Q…`](https://explorer.solana.com/tx/3GJBLhj8Yo5QZs1xtxDEabiRL2Msmj9win9WBgKKdkNzy81pKGgJQDzJWVqpjyzodQGmrvTzwaQ2wvcqPPB8VLkC?cluster=devnet) |
-| acquire_sets: participant buys 10 complete sets | confirmed | [`kMUgAvs8ZQV9…`](https://explorer.solana.com/tx/kMUgAvs8ZQV9LAgEeE7UCwFJvwD71zL39tiqH9A5ZgAUif9hrWEtYtRvHyrhYHTy8jYTrAxzNJidkWGJtN1MfKX?cluster=devnet) |
-| release_reserve before finalization (attack) | rejected: MarketNotFinalized (6041) | [`EXVL9yxTzfx9…`](https://explorer.solana.com/tx/EXVL9yxTzfx9pwe63HSsUJPcMQmy6S2SdzxeeWwtNE9w6qJBFkVKSJRNYwAp4dngWYrnPLSBY1UcqbeTjYqPvdM?cluster=devnet) |
-| finalize with a genuine later in-window update (attack: not first): pyth receiver posts/verifies VAA (1/1) | confirmed | [`49vFbYfjKLNe…`](https://explorer.solana.com/tx/49vFbYfjKLNeB1wpjkuZRqWv1ymrtqbF29p6GtxM4NmiCh6njUWQYy9htSc5UM48diSmVqRFKhLGPfrkdzkARkCC?cluster=devnet) |
-| finalize with a genuine later in-window update (attack: not first) | rejected: ObservationNotFirstInWindow (6037) | [`kVGakk4qzebV…`](https://explorer.solana.com/tx/kVGakk4qzebVWKxMHF8anwEzu53EHMs2andtz7tEmd6zho1gghsBazngUbbwq7jPkXjL1rvtYFH7tS8AN3tKzqc?cluster=devnet) |
-| finalize: third party posts first update at observation_start and settles: pyth receiver posts/verifies VAA (1/1) | confirmed | [`fSg6CZcDL9XL…`](https://explorer.solana.com/tx/fSg6CZcDL9XL2Cbsz3fRTCu1SM72DuDX8FdcSjvemievqywvCfgYrAtai6yff38eYSnnDp6bxjmjqxEpJuEM9Wb?cluster=devnet) |
-| finalize: third party posts first update at observation_start and settles | confirmed | [`3qUPLKk3gY7Q…`](https://explorer.solana.com/tx/3qUPLKk3gY7QxBHnCcVHaobhqLqLuNgoRt8bKBmhtSU1bcjE4FvftdnfNEujLxL7qizncgJXmnR7e8Vy5rDSdtE1?cluster=devnet) |
-| duplicate finalize (attack) | rejected: MarketAlreadyFinalized (6019) | [`4jKmkWxRVDZW…`](https://explorer.solana.com/tx/4jKmkWxRVDZWbphjHUiKgMkJGRyPvb2Upv6brT7uzzS7GgFH73YPzrBiNzqFjL3DCVRyLEj3nmvUV8bE89wRXMkA?cluster=devnet) |
-| claim_benefit after timely settlement (attack: promise kept) | rejected: MarketNotExpired (6025) | [`3vBVrLzTttk8…`](https://explorer.solana.com/tx/3vBVrLzTttk8bXXggGDDPMMboDnv1og96uFPoexgCuL3n7raikzsMNjnQny1MXE4Ajmip2WnYQHkZy4dogi6HQxe?cluster=devnet) |
-| expire a finalized market (attack) | rejected: MarketAlreadyFinalized (6019) | [`3hBkhwBUr9M5…`](https://explorer.solana.com/tx/3hBkhwBUr9M5m7u5L94XBB5zXw6GuZfqKRaghvsLRr2c4VFBj65dorwn17hB3HPSELkCUJKdbhtTvYgKA4ErL7bQ?cluster=devnet) |
-| release_reserve redirected to a non-creator account (attack) | rejected: ConstraintTokenOwner (2015) | [`2ccSNPXynsER…`](https://explorer.solana.com/tx/2ccSNPXynsERhkGMy17ThVXAKxYUr21LAUWEPzK1Fx7TdrgCrcJvEWxBDFeQheqMjAPBTuQFzHBL4ViWDLXrdCKr?cluster=devnet) |
-| release_reserve: permissionless, reserve returns to creator | confirmed | [`2kivQkgp4QSG…`](https://explorer.solana.com/tx/2kivQkgp4QSGQgkkTLmc5gVtNiMCr1EHEj97vAL2nE6yTdaBGyroTXwpeyVpiCwCcL5qDMULhxJru9PdPN8S2zjg?cluster=devnet) |
-| duplicate release_reserve (attack) | rejected: GuaranteeNotActive (6021) | [`qwb5gLHByCzp…`](https://explorer.solana.com/tx/qwb5gLHByCzpNrHT8SccwZFvGjZEdzzXJ82Qvy3VgLcMwJiyhtay8H7eBiYazRR7zAudJ5gs5GFwobxUKKMJc9f?cluster=devnet) |
-| redeem: participant collects winning units x C | confirmed | [`3MR3ntYouMLc…`](https://explorer.solana.com/tx/3MR3ntYouMLcpU5MsjR1YpoRRSJVEoHWjSD67YKEhLJ491gndfoJZr79AGmfUHXEuWNb9FFQqSfuGMYzKGamFoQC?cluster=devnet) |
-| duplicate redeem (attack) | rejected: AlreadyRedeemed (6023) | [`5mU6SBEtxzNp…`](https://explorer.solana.com/tx/5mU6SBEtxzNpxzkxmzNyQDb4CS6nua78a6VjELhvBrrWHwnkTcS3fYDQzoYHRqfgSm27wLmGnHDG8D6jVU7AK3ym?cluster=devnet) |
-
-Market `Cwmi8K9tth5oW3kZiVSpzNjGjzPMU77Xx8VwgerUQUCB`. Threshold 60.25 USD, set from the live price at creation. First update at `observation_start` 1796664467: price 60.24081866 USD (prev_publish_time 1796664466), so the outcome is **NO**. Price-update evidence account `9DdyexJ96Mmf3xKKousoT86XNvqyUHdNTVrCUu1MQyGo` (receiver-owned, fully verified). A genuine later update (publish 1796664477, prev 1796664476) was rejected as not first. Finalized at cluster time 1796664493, before the deadline 1796665067, by an unrelated third party.
-
-Balances: creator 1158.00 → 1158.00 (reserve of 20 returned in full). Participant 100.00 → 100.00 (paid 10, redeemed 10). Third party unchanged. Both vaults end at 0. All 18 checks in the evidence file are `true`.
-
+| fund ephemeral participant + third party with SOL | confirmed | [`547Zz7WTPKMe…`](https://explorer.solana.com/tx/547Zz7WTPKMefyXUcX5MuarhS7CpTmGfazP6mXujm8g2EuATMCivSZaRoNYNXvDUQS2X1A8SKAAwMtX5DzAAtfdZ?cluster=devnet) |
+| create_market: creator funds 20-token guarantee | confirmed | [`4wVf7Mqv9NR9…`](https://explorer.solana.com/tx/4wVf7Mqv9NR9tpFofwa96bMQ57KPxGKAUyjqoFA1X5Z4bQJpiJNTy4ndsteeDL5E95qyb1k16Bpw1u1BVek9YrRv?cluster=devnet) |
+| acquire_sets: participant buys 10 complete sets | confirmed | [`TWJbrFQ4ydnq…`](https://explorer.solana.com/tx/TWJbrFQ4ydnqmHM8wvaW35ZjLWEK5fwPoF8ujMjsnDPBSK7D4b5iJnGrc4sD7SjBot7R8tWenB9vJ6RaNuutVMP?cluster=devnet) |
+| release_reserve before finalization (attack) | rejected: `MarketNotFinalized` (6041) | [`5VSxmRKSnypi…`](https://explorer.solana.com/tx/5VSxmRKSnypikQgrKTJDD8tHtQ4N4ysarnXTYKfNk7gaD1oMP3tJnNZzfNo1qEmMcF8NUrFD1SqJxZ2vYo5zcgv6?cluster=devnet) |
+| finalize with a genuine later in-window update (attack: not first): pyth receiver posts/verifies VAA (1/1) | confirmed | [`4FuNFa7vB4Ho…`](https://explorer.solana.com/tx/4FuNFa7vB4HoFvA8VuvXwvzeQWgpmgtNnuVZtC3ktAjH6VDTQZs4V2MhoKax7qrJ8LRtsai6kfMnAQAMGjC1xZTs?cluster=devnet) |
+| finalize with a genuine later in-window update (attack: not first) | rejected: `ObservationNotFirstInWindow` (6037) | [`2byUdm1AbK3r…`](https://explorer.solana.com/tx/2byUdm1AbK3rDo2abcuVmCSz3csufXToba6swXzySoyQpLjL9MTGXisH6ULtue8cw34wx3gZEXT3ZhoEgsggGNkg?cluster=devnet) |
+| finalize: third party posts first update at observation_start and settles: pyth receiver posts/verifies VAA (1/1) | confirmed | [`3ntsr532B9X8…`](https://explorer.solana.com/tx/3ntsr532B9X8pKqUmRpsWECnFmAnEomKj1xXoxGk8U5nDx8V1jxPdx4SnoESgjXxNTRGEMTCGZJVmin2KRnNv1Un?cluster=devnet) |
+| finalize: third party posts first update at observation_start and settles | confirmed | [`3GfWYNraEo5x…`](https://explorer.solana.com/tx/3GfWYNraEo5xcpd6CRWTqUKkZ6NQ2Q314Qi5jqPKoeoHYziFAcwiu46XotTFN29oVA79rx84xaCWpLrACjYf6Wo7?cluster=devnet) |
+| duplicate finalize (attack) | rejected: `MarketAlreadyFinalized` (6019) | [`2XwmLFqi8Q7Q…`](https://explorer.solana.com/tx/2XwmLFqi8Q7QFms2hh5TUrJJEFXLo7d2HUZtA6kL6HGNgUWJVzbmsrNPcfTLf37NTdzbvfT9mM61GJCjQDkC7tuM?cluster=devnet) |
+| claim_benefit after timely settlement (attack: promise kept) | rejected: `MarketNotExpired` (6025) | [`2AvrfetqL2L8…`](https://explorer.solana.com/tx/2AvrfetqL2L8gYuxEUo1NgnjvXS6c8jKhDPDpiWVaxtNJHbosXmJM6WDJU9B6Zr6AVou2D4sd4a7AtGMHmNgKoh?cluster=devnet) |
+| expire a finalized market (attack) | rejected: `MarketAlreadyFinalized` (6019) | [`5MapHp5Mgndx…`](https://explorer.solana.com/tx/5MapHp5MgndxMnfBGb3KmwpAugyCozVyFXBHFRhRZERYxuSEytbx33r9BYJzWW7Z41DzUkSCYmfPSVW5eLjKzGLT?cluster=devnet) |
+| release_reserve redirected to a non-creator account (attack) | rejected: `ConstraintTokenOwner` (2015) | [`298sVvLUnNT4…`](https://explorer.solana.com/tx/298sVvLUnNT4TR3HxPc7Ue5S5uJmU5juipc2kXNT2h6ksymhvVxzCKRxWE2iXDEgFYcwmZHREHZLMueuaB5nNRmN?cluster=devnet) |
+| release_reserve: permissionless, reserve returns to creator | confirmed | [`4mdza3utcDcc…`](https://explorer.solana.com/tx/4mdza3utcDccoGkVzDcDuzHkq454mHikXq3uDKMPu9jqkPpFqMU5kKzymGA256e5j7L6yPCg5PeoumbFhh5JxHCX?cluster=devnet) |
+| duplicate release_reserve (attack) | rejected: `GuaranteeNotActive` (6021) | [`ATLV3eC8ksdj…`](https://explorer.solana.com/tx/ATLV3eC8ksdj9tHJ4Ff3Kjb9frGPmf6G2am5d2s6qWrVfwE3bYvdJzGHeLxbrTG3QqYLhUmDFfwBGYSqdb9DSgA?cluster=devnet) |
+| redeem: participant collects winning units x C | confirmed | [`22i4R6Vp2pxR…`](https://explorer.solana.com/tx/22i4R6Vp2pxRvwjmTsNyofcnkiFkpwLt4rfc6QwFza74Q1tNJarHM73348rCbJNQNoDYGJz3aprFi3vcMGAMf2L9?cluster=devnet) |
+| duplicate redeem (attack) | rejected: `AlreadyRedeemed` (6023) | [`iEu4p732vF3X…`](https://explorer.solana.com/tx/iEu4p732vF3XVt34HcEwzpEjXv2HbwHBHSTzzpZVJFirfdDtyjMvm6XpJuem6XAsgy29UeVQyEUznxeQPZkGQSW?cluster=devnet) |
 
 ### Promise broken: deadline missed (`pnpm verify:expiry`)
 
 | Step | Result | Transaction |
 |---|---|---|
-| fund ephemeral participant + stranger with SOL | confirmed | [`oMxboPsHr3zm…`](https://explorer.solana.com/tx/oMxboPsHr3zmbT9kDsckeeGp4F4gvcP4xFDRpGuyPexQTZ47VNRngwZEu7yjR1RgFRJx6Ff7iay5vSRmk3bnbcm?cluster=devnet) |
-| create_market: creator funds 20-token guarantee | confirmed | [`yAyEE6uXoqWU…`](https://explorer.solana.com/tx/yAyEE6uXoqWUqqRSdFBVrSg5Tf4XhB7dHJf8wXvjcAASADwG6HHUjZd5Bf1B9f7kyVAN9LjhPKKo4fmnjcLq8Vk?cluster=devnet) |
-| acquire_sets: participant buys 10 complete sets | confirmed | [`5RCSThftUtLK…`](https://explorer.solana.com/tx/5RCSThftUtLKWu5tCj6RG8qWFwfYZE7BRidjFYuZxQTAqRBKVXnZUA6RVgjwyMbCwtph9WizHgZDhPGvaeNuEBa4?cluster=devnet) |
-| expire before deadline (attack) | rejected: DeadlineNotReached (6018) | [`4v2v1RGwikgs…`](https://explorer.solana.com/tx/4v2v1RGwikgs78VWnXpeHopdg6idtWMJbm58r2Fmg3bMRcjGQjdFRknKqAeEzSyz9BX4gawtaxnGoJdo8NPvErw9?cluster=devnet) |
-| expire: permissionless, by an unrelated stranger | confirmed | [`2KnyrBv9Yzbs…`](https://explorer.solana.com/tx/2KnyrBv9YzbsGBvdc2fcUcSdj5j9T2rzkE77ZDoqMASuYEubgXihUEQrka4hRhc4ah4vvFHodXDAgT1TF3ucWAJo?cluster=devnet) |
-| recover_excess_reserve signed by non-creator (attack) | rejected: ConstraintHasOne (2001) | [`5fqjESeNy1KN…`](https://explorer.solana.com/tx/5fqjESeNy1KNRxxc4vmmwES2j1tc4Qp2H8UZqNYZvASMbYvCGcniZcjTi5W5BxHjnwWm9f31bA4P4HFWAX4zVE2b?cluster=devnet) |
-| direct SPL transfer out of guarantee vault by creator (attack) | rejected: TokenOwnerMismatch (4) | [`BdKdWtBmhT1f…`](https://explorer.solana.com/tx/BdKdWtBmhT1fY4YP9ozJYnKMN8s6ZB1nCEx1SXukCE8NmaFZJUniLuzEnqDTgusnBhZMoVe8M91VBAfuxiMxqvC?cluster=devnet) |
-| claim_benefit by stranger with no position (attack) | rejected: AccountNotInitialized (3012) | [`pthzkkK7ZkCx…`](https://explorer.solana.com/tx/pthzkkK7ZkCxewT39q9et478MN42pNEibBK81enXELig3La9SpXYWvnYyzJ4MqMZHEucRTFpQUY6Z8fg4r5ZYst?cluster=devnet) |
-| recover_excess_reserve: creator takes only unallocated reserve | confirmed | [`5KDQdKED2m6H…`](https://explorer.solana.com/tx/5KDQdKED2m6HVRjqfNkw4skQaZcs8ku6pFm88ZsW5Tjhg7CwUGDajrKZvQnooiLKYpa61fXgWWMfmA2KXLwugCac?cluster=devnet) |
-| redeem: participant underlying refund | confirmed | [`LJkxANAeDrG3…`](https://explorer.solana.com/tx/LJkxANAeDrG3AUHpPNwp9w2qUCPSLz6HHptvc1JugRUjyi6ETYCmYipNrrvtYWQfYARYtX92iBAftgbua8TeVzj?cluster=devnet) |
-| claim_benefit: participant deadline compensation | confirmed | [`5weZLgxo58pb…`](https://explorer.solana.com/tx/5weZLgxo58pbxuSXQVbaDcia7mLbjDwJrGiDupdK4R5bdCmivBVd9uetkqrRcCNQrABUDR5cxLnmXSvojKMseTii?cluster=devnet) |
-| duplicate claim_benefit (attack) | rejected: BenefitAlreadyClaimed (6027) | [`3gPZmeiW7xAF…`](https://explorer.solana.com/tx/3gPZmeiW7xAFcEZfAAAZQRpwCBoZSAyEtkrZRndUdi1siH2LoFud1AJaBEbwiwt1BfntrMRLT7EK1JbghjgEhYDA?cluster=devnet) |
-| duplicate redeem (attack) | rejected: AlreadyRedeemed (6023) | [`52eF3Lv3HPBX…`](https://explorer.solana.com/tx/52eF3Lv3HPBX33ED2UaBA7zW4zRKKAXTq8yZbeqPy21KiXDA6RAn3eRSSX88XpZo9UoJB91GvDwKd1utphnGtAFH?cluster=devnet) |
-| duplicate recover_excess_reserve (attack) | rejected: NoExcessReserve (6042) | [`5rvf1cA6AoAQ…`](https://explorer.solana.com/tx/5rvf1cA6AoAQ9bATf4jATA6Um2Vk3YLrrx3FeFgYPZWjjQ4S8dKEHEW3tD7LHZiWUZyGo5YMbeusY62XwqfvKqsN?cluster=devnet) |
-
-Market `8LgSGAP4Ad4oVikoVm2HHoFn13zZLm2hV8koHqDvSPwF`. Balances: creator 2158.00 → 2156.00 (net cost 2.00 = compensation paid). Participant 100.00 → 102.00 (refund 10.00 + compensation 2.00 − 10 paid in). The creator recovered exactly 18.00 = 20 − 2.00 outstanding liability. Both vaults end at 0. All 12 checks in the evidence file are `true`.
-
+| fund ephemeral participant + stranger with SOL | confirmed | [`4fFYymhZdQzT…`](https://explorer.solana.com/tx/4fFYymhZdQzTsjSUoByMf7Cc1C4GQ3rLxwKcqFcL8TiNKoVBSB5AdSWydub5kJ8ZD1rLT392PAZSV3CE8ba8fyPo?cluster=devnet) |
+| create_market: creator funds 20-token guarantee | confirmed | [`8z3bbc5zUZot…`](https://explorer.solana.com/tx/8z3bbc5zUZotNysoidnCLGiaessjprK234mgDiQsNvczpsx37FTZ6q54f4fPQSvDyJRGtB9fPd48Cd2GvtMMWkx?cluster=devnet) |
+| acquire_sets: participant buys 10 complete sets | confirmed | [`4YviZqdN5ow3…`](https://explorer.solana.com/tx/4YviZqdN5ow3v3Sz9t6xWhAHTojtAGPULUfFH9eXCBCxmXpyAoZuyVmUHTydsYetyWXqfDPM1gG6EA3kARKzePSt?cluster=devnet) |
+| expire before deadline (attack) | rejected: `DeadlineNotReached` (6018) | [`4jTuUerthEjS…`](https://explorer.solana.com/tx/4jTuUerthEjS1kH1VU6nweqs93prPgtYffzZzix55hBx59F48HmZ9KqLaKbikXqYzv8Jb3G3QUt9Jw5WAcPneMxh?cluster=devnet) |
+| expire: permissionless, by an unrelated stranger | confirmed | [`4YsAsqF96oFi…`](https://explorer.solana.com/tx/4YsAsqF96oFi2AmyX9DmQshjMm6J8mr9UgPaUKwqKQjssS8PW2WBFNYSGKRZjEnuY1NtvKSHFhuoFH1aYrX2GjYj?cluster=devnet) |
+| recover_excess_reserve signed by non-creator (attack) | rejected: `ConstraintHasOne` (2001) | [`43taHhCdwSuJ…`](https://explorer.solana.com/tx/43taHhCdwSuJ4WdMvBxCNA89TTRxFtbNStcwsnevoHoXzuLuNjBGprmuagDsbvC1BwyFwqSrrN77pcv5Qn4QgRRK?cluster=devnet) |
+| direct SPL transfer out of guarantee vault by creator (attack) | rejected: `TokenOwnerMismatch` (4) | [`5bcRw9AjsqcF…`](https://explorer.solana.com/tx/5bcRw9AjsqcFS4EUQHtZTMYASxZdohHrorsPojLgVGjadQn2WRDb7cYHvtUbQbRp8nz2b7bLHQPjeh5wPUxDgCoM?cluster=devnet) |
+| claim_benefit by stranger with no position (attack) | rejected: `AccountNotInitialized` (3012) | [`5T4FCtLkLTXK…`](https://explorer.solana.com/tx/5T4FCtLkLTXKDe2PCTNN1omV6HJDvFMKWYgEEDrVBYmkCVBT3aWPR56Z8cWh5UATxLmhok1GXCdeEn4JiD8yEsGu?cluster=devnet) |
+| recover_excess_reserve: creator takes only unallocated reserve | confirmed | [`4UU1qM48SzCn…`](https://explorer.solana.com/tx/4UU1qM48SzCnue2q8WPQrUk3yCAoWd2N7AqvsD2dV8cd8ELdSGVqM3jRunEp3mEnYCj1SVxDqLqo9hP1vcXWX6yi?cluster=devnet) |
+| redeem: participant underlying refund | confirmed | [`2dmPgdKy9mqK…`](https://explorer.solana.com/tx/2dmPgdKy9mqKKsZsSEd1uRGugL6VVFbzUJx9EndmkQogfmcJaWczKYVoX3mB1Zh4n5fFuuvto8eYtnratERPfJ3e?cluster=devnet) |
+| claim_benefit: participant deadline compensation | confirmed | [`2r1eLtSc2SKT…`](https://explorer.solana.com/tx/2r1eLtSc2SKT5NdJjRbwVQ5AkPW8ffkfdVMnvoCeF5Pho3SF5EeHfv59bVwiNnvkxm4WgmwCHPGDvVY9aHea2Y4a?cluster=devnet) |
+| duplicate claim_benefit (attack) | rejected: `BenefitAlreadyClaimed` (6027) | [`2iXX9ytpC6kY…`](https://explorer.solana.com/tx/2iXX9ytpC6kYtJv9meyakckouSvoYGuf6dJ5gJv27HSYsQyhc3svkyUja64nfHiz8nJXwyEMhFu6RyPLQMN28ynn?cluster=devnet) |
+| duplicate redeem (attack) | rejected: `AlreadyRedeemed` (6023) | [`LbfTsFta8GD4…`](https://explorer.solana.com/tx/LbfTsFta8GD4MdZ8Yz8NY5TFxnsDpcP52CFQE5syQM2wiauPYVxthzA2iRy8uPC8dEUQJCEBeEQdLqwVJVCMeQF?cluster=devnet) |
+| duplicate recover_excess_reserve (attack) | rejected: `NoExcessReserve` (6042) | [`4g6eGGMLRxHZ…`](https://explorer.solana.com/tx/4g6eGGMLRxHZko1j4C2XUr8Xe7PpCcMmZDxkEDUyk7MFyFnVwun5ZsSDutK7a8NeS6PSA7z9NYAe6MWEnGcWmtqd?cluster=devnet) |
 
 ## 9. Error handling
 

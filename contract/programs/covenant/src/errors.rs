@@ -103,4 +103,24 @@ pub enum CovenantError {
     ReserveAccountingViolation,
     #[msg("Oracle publish time is too far ahead of the cluster clock")]
     ObservationInFuture,
+    #[msg("pm-AMM market name must be 1 to 64 bytes")]
+    InvalidAmmName,
+    #[msg("pm-AMM initial price must be 0 or between 100 and 9900 basis points")]
+    InvalidAmmInitialPrice,
+    #[msg("Participation cutoff must leave the pm-AMM its minimum trading duration")]
+    AmmDurationTooShort,
+    #[msg("Observation must start at least the oracle clock skew after the cutoff")]
+    InvalidAmmTimeline,
+    #[msg("Coverage cap must be a positive whole number of outcome tokens")]
+    InvalidMaxCovered,
+    #[msg("Account does not match the pm-AMM address derived for this market")]
+    AmmAddressMismatch,
+    #[msg("Uncover amount exceeds the covered balance")]
+    InsufficientCovered,
+    #[msg("Covered tokens already withdrawn")]
+    TokensAlreadyWithdrawn,
+    #[msg("pm-AMM market is already resolved")]
+    AmmAlreadyResolved,
+    #[msg("No creator fees to collect")]
+    NothingToCollect,
 }

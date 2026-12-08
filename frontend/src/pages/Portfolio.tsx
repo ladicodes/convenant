@@ -9,6 +9,7 @@ import { useCellsIn } from '../lib/motion'
 import { balances, fmtTest, useDevWallet } from '../lib/wallet'
 
 const DevnetPositions = lazy(() => import('../devnet/DevnetPositions'))
+const AmmPositions = lazy(() => import('../devnet/AmmPositions'))
 
 type Range = 'today' | '7d' | 'all'
 
@@ -101,7 +102,7 @@ export function Portfolio() {
                 </div>
               </div>
 
-              <span className="pf-k">{real ? 'Your TEST balance · devnet' : 'Your test balance · demo'}</span>
+              <span className="pf-k">{real ? 'Your cUSD balance · devnet' : 'Your test balance · demo'}</span>
               <span className="pf-big num">{balText}</span>
               <span className="pf-sub">
                 {coverIfLate > 0n ? (
@@ -217,6 +218,7 @@ export function Portfolio() {
           </div>
         </div>
         <Suspense fallback={null}>
+          <AmmPositions />
           <DevnetPositions />
         </Suspense>
       </div>

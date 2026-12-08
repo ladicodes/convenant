@@ -6,15 +6,21 @@
  *   GET  /api/actions/devnet/<market>           Solana Action metadata for a devnet market (Blink)
  *   POST /api/actions/devnet/<market>?sets=<n>  unsigned acquire_sets transaction for the caller
  *   GET  /actions.json                          maps site links to the action endpoints
+ *   POST /api/faucet {wallet}                   mints test cUSD to a wallet (holds FAUCET_SECRET_KEY)
  *
- * Secrets never reach the browser: PYTH_API_KEY is read from the server environment only.
+ * Secrets never reach the browser: PYTH_API_KEY and FAUCET_SECRET_KEY are read from the server environment only.
  */
 import { AnchorProvider, Program } from '@anchor-lang/core'
 import { Connection, Keypair, PublicKey, Transaction } from '@solana/web3.js'
+import {
+  createAssociatedTokenAccountIdempotentInstruction,
+  createMintToInstruction,
+  getAssociatedTokenAddressSync,
+} from '@solana/spl-token'
 import { idl, type Covenant } from '../src/lib/covenant-sdk/index'
 import { buildAcquireSetsIx, type MarketRef } from '../src/lib/covenant-sdk/builders'
 
-type Env = { PYTH_API_KEY?: string; HERMES_URL?: string; RPC_URL?: string }
+type Env = { PYTH_API_KEY?: string; HERMES_URL?: string; RPC_URL?: string; FAUCET_SECRET_KEY?: string }
 
 const DEVNET = 'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1'
 const ACTION_HEADERS: Record<string, string> = {
@@ -156,10 +162,48 @@ async function action(url: URL, req: Request, env: Env) {
 }
 
 /** Returns a response for the routes above, or null so the caller falls through to the app. */
+// ---- Test cUSD faucet ----
+const CUSD = new PublicKey('BawPbCF2jXJ2qWJB7WzhafFgtiGQEcARAJcHpVA8FW7b')
+const FAUCET_AMOUNT = 1_000_000_000n // 1,000 cUSD (6 decimals)
+const FAUCET_COOLDOWN_MS = 10 * 60 * 1000
+const lastDrip = new Map<string, number>()
+
+/** Mints test cUSD to a wallet. The faucet key pays the fees and creates the wallet's token account. */
+async function faucet(req: Request, env: Env) {
+  if (req.method !== 'POST') return json({ error: 'POST {"wallet": "<address>"}' }, 405)
+  if (!env.FAUCET_SECRET_KEY) return json({ error: 'The faucet is not set up on this server: FAUCET_SECRET_KEY is missing.' }, 503)
+  let wallet: PublicKey
+  try {
+    const body = (await req.json()) as { wallet?: string }
+    wallet = new PublicKey(String(body.wallet ?? ''))
+  } catch {
+    return json({ error: 'wallet must be a Solana address' }, 400)
+  }
+  const now = Date.now()
+  const prev = lastDrip.get(wallet.toBase58()) ?? 0
+  if (now - prev < FAUCET_COOLDOWN_MS)
+    return json({ error: `This wallet got cUSD recently. Try again in ${Math.ceil((FAUCET_COOLDOWN_MS - (now - prev)) / 60000)} min.` }, 429)
+  const authority = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(env.FAUCET_SECRET_KEY)))
+  const { conn } = chain(env)
+  const to = getAssociatedTokenAddressSync(CUSD, wallet, true)
+  const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash()
+  const tx = new Transaction({ feePayer: authority.publicKey, blockhash, lastValidBlockHeight }).add(
+    createAssociatedTokenAccountIdempotentInstruction(authority.publicKey, to, wallet, CUSD),
+    createMintToInstruction(CUSD, to, authority.publicKey, FAUCET_AMOUNT),
+  )
+  tx.sign(authority)
+  const signature = await conn.sendRawTransaction(tx.serialize())
+  const res = await conn.confirmTransaction({ signature, blockhash, lastValidBlockHeight }, 'confirmed')
+  if (res.value.err) return json({ error: `Mint failed: ${JSON.stringify(res.value.err)}` }, 502)
+  lastDrip.set(wallet.toBase58(), now)
+  return json({ signature, amount: '1,000' })
+}
+
 export async function handle(req: Request, env: Env): Promise<Response | null> {
   const url = new URL(req.url)
   try {
     if (url.pathname === '/api/pyth-update') return await pythUpdate(url, env)
+    if (url.pathname === '/api/faucet') return await faucet(req, env)
     if (url.pathname.startsWith('/api/actions/devnet/')) return await action(url, req, env)
     if (url.pathname === '/actions.json')
       return json(

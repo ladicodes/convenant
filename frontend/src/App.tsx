@@ -13,6 +13,7 @@ import { Leaderboard } from './pages/Leaderboard'
 import { Blinks } from './pages/Blinks'
 
 const DevnetMarket = lazy(() => import('./devnet/DevnetMarket'))
+const AmmMarket = lazy(() => import('./devnet/AmmMarket'))
 
 export default function App() {
   return (
@@ -32,6 +33,14 @@ export default function App() {
           element={
             <Suspense fallback={<main className="page mk-wrap muted">Loading devnet…</main>}>
               <DevnetMarket />
+            </Suspense>
+          }
+        />
+        <Route
+          path="amm/:address"
+          element={
+            <Suspense fallback={<main className="page mk-wrap muted">Loading devnet…</main>}>
+              <AmmMarket />
             </Suspense>
           }
         />

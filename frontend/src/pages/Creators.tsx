@@ -8,11 +8,12 @@ import { Icon } from '../components/Icon'
 import { useCellsIn } from '../lib/motion'
 import { useDevWallet } from '../lib/wallet'
 
-const CreateOnDevnet = lazy(() => import('../devnet/CreateOnDevnet'))
+const CreateAmm = lazy(() => import('../devnet/CreateAmm'))
 const DevnetReserves = lazy(() => import('../devnet/DevnetReserves'))
 const DevnetBlinkMaker = lazy(() => import('../devnet/DevnetBlinkMaker'))
 
 const DEADLINES = [
+  { k: '20m', s: 1380 },
   { k: '1h', s: 3600 },
   { k: '6h', s: 6 * 3600 },
   { k: '24h', s: 24 * 3600 },
@@ -165,7 +166,7 @@ export function Creators() {
               </li>
             </ul>
             <Suspense fallback={<span className="sk" style={{ height: 48, borderRadius: 999 }} />}>
-              <CreateOnDevnet sets={err ? 0n : BigInt(sets)} rate={err ? 0n : rateBase} deadlineIn={DEADLINES[dl].s} />
+              <CreateAmm sets={err ? 0n : BigInt(sets)} rate={err ? 0n : rateBase} deadlineIn={DEADLINES[dl].s} />
             </Suspense>
           </section>
 

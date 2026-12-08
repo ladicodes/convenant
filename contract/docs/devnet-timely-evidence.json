@@ -1,59 +1,59 @@
 {
   "cluster": "devnet",
-  "programId": "HnXMqxFnn5NLACF7RWckLhw84kiAnrQ1ZHVdHoMGhdL6",
-  "verifiedAt": "2026-12-07T17:28:36.354Z",
+  "programId": "3tQzbodFN3k4MsdrB2QB51YVsyQeDiD8FZiNCnCpPDhv",
+  "verifiedAt": "2026-12-08T21:18:43.761Z",
   "oracle": {
     "source": "Pyth Hermes getPriceUpdatesAtTimestamp (authenticated)",
     "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
     "receiverProgram": "rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ",
-    "priceUpdateAccount": "9DdyexJ96Mmf3xKKousoT86XNvqyUHdNTVrCUu1MQyGo",
-    "thresholdPrice": "6025000000",
+    "priceUpdateAccount": "ApNbpeF5wroDJsXXQCcTpCjZXk6fKQiTe9KubgJ2L11g",
+    "thresholdPrice": "5996000000",
     "thresholdExpo": -8,
     "observation": {
-      "price": "6024081866",
-      "conf": "918134",
+      "price": "5996609282",
+      "conf": "1690118",
       "expo": -8,
-      "publishTime": "1796664467",
-      "prevPublishTime": "1796664466"
+      "publishTime": "1796764676",
+      "prevPublishTime": "1796764675"
     },
     "rejectedLaterUpdate": {
-      "publishTime": "1796664477",
-      "prevPublishTime": "1796664476"
+      "publishTime": "1796764686",
+      "prevPublishTime": "1796764685"
     },
-    "outcome": "no",
-    "finalizedAt": "1796664493",
-    "finalizedSlot": "530537386"
+    "outcome": "yes",
+    "finalizedAt": "1796764703",
+    "finalizedSlot": "530955304"
   },
   "mint": {
-    "address": "DizfqNmqAjzCBkREh3WAwmUAc9JUAYntQJGZo5gQHCyX",
+    "address": "GVDsrQm8QNQXA2Xf7ANoAJr44K5QESn1FNTYUDyEhC8k",
     "decimals": 6,
-    "mintAuthority": "EmxaQmLrYPdsmLzh1cCJ92muz6DCr5LeZ48ZWqsFU51X",
+    "mintAuthority": "9MgBxuW5htGtMkjep14R5DNBMULGePTC5ccxiML9Bucv",
     "freezeAuthority": null
   },
   "accounts": {
-    "market": "Cwmi8K9tth5oW3kZiVSpzNjGjzPMU77Xx8VwgerUQUCB",
-    "guarantee": "GC7Kbbg9G99i5pXDhCnU77wwZQZopea8qAh3sMAziCPz",
-    "collateralVault": "2q2bxWSdj13Ethmputc8NAPEJQiUkQVBFrKoKCUbm3Dh",
-    "guaranteeVault": "93UDUcxDdfxQgDeuw4NoHKqWNhbTD5pD9Ah7NurzQ7X1",
-    "marketId": "1796664423210",
-    "creator": "EmxaQmLrYPdsmLzh1cCJ92muz6DCr5LeZ48ZWqsFU51X",
-    "participant": "DWGUY1XMTqH2EpPAFUG2f2Qug7vqpc6myR6Pi6Fvb5Cy",
-    "thirdParty": "ATLnseefvCMKvjkfo1zN41E7xoRUZgNFBAYZDyeDMRay"
+    "market": "7xJxetfyRNmj18bTeZdPaE29r8ZF2dEwZdzsytbGThYn",
+    "guarantee": "HecDZBd1m61uzAS1eSjbsT1zqDu9gxhRUuUyi8miBX5r",
+    "collateralVault": "3mYrnKPE3iC65FpGPXY7BHM7Wx2wJnG4Lk9vVVv1yxEb",
+    "guaranteeVault": "FZSQCFD1VXrTpp5Uw5ChBytvSf7GizQJmL4XJGtpeNFV",
+    "marketId": "1796764631581",
+    "creator": "9MgBxuW5htGtMkjep14R5DNBMULGePTC5ccxiML9Bucv",
+    "participant": "2J2KkwtHeWVdsDUoqZEKxPVb9mntyvX8tLiazncjpMjv",
+    "thirdParty": "3SDnBr53AkwpBughx3MWbyghSbXZ1N8xu7tkQvEGou6E"
   },
   "timeline": {
-    "participationCutoff": "1796664467",
-    "observationStart": "1796664467",
-    "observationEnd": "1796664527",
-    "settlementDeadline": "1796665067"
+    "participationCutoff": "1796764676",
+    "observationStart": "1796764676",
+    "observationEnd": "1796764736",
+    "settlementDeadline": "1796765276"
   },
   "amounts": {
     "start": {
-      "creator": "1158000000",
+      "creator": "100000000",
       "participant": "100000000",
       "stranger": "0"
     },
     "end": {
-      "creator": "1158000000",
+      "creator": "100000000",
       "participant": "100000000",
       "stranger": "0"
     },
@@ -88,128 +88,128 @@
     {
       "label": "fund ephemeral participant + third party with SOL",
       "ok": true,
-      "signature": "rKaemZoWVLP7cZVfyiQNa9NdmfTxdL1StRPWCtDqEeLd9Key7D7qRB1MtPgQMdjUSNaJt8weGAT6dn5ooy5StF8",
-      "explorer": "https://explorer.solana.com/tx/rKaemZoWVLP7cZVfyiQNa9NdmfTxdL1StRPWCtDqEeLd9Key7D7qRB1MtPgQMdjUSNaJt8weGAT6dn5ooy5StF8?cluster=devnet",
+      "signature": "547Zz7WTPKMefyXUcX5MuarhS7CpTmGfazP6mXujm8g2EuATMCivSZaRoNYNXvDUQS2X1A8SKAAwMtX5DzAAtfdZ",
+      "explorer": "https://explorer.solana.com/tx/547Zz7WTPKMefyXUcX5MuarhS7CpTmGfazP6mXujm8g2EuATMCivSZaRoNYNXvDUQS2X1A8SKAAwMtX5DzAAtfdZ?cluster=devnet",
       "error": null,
       "code": null
     },
     {
       "label": "create_market: creator funds 20-token guarantee",
       "ok": true,
-      "signature": "3GJBLhj8Yo5QZs1xtxDEabiRL2Msmj9win9WBgKKdkNzy81pKGgJQDzJWVqpjyzodQGmrvTzwaQ2wvcqPPB8VLkC",
-      "explorer": "https://explorer.solana.com/tx/3GJBLhj8Yo5QZs1xtxDEabiRL2Msmj9win9WBgKKdkNzy81pKGgJQDzJWVqpjyzodQGmrvTzwaQ2wvcqPPB8VLkC?cluster=devnet",
+      "signature": "4wVf7Mqv9NR9tpFofwa96bMQ57KPxGKAUyjqoFA1X5Z4bQJpiJNTy4ndsteeDL5E95qyb1k16Bpw1u1BVek9YrRv",
+      "explorer": "https://explorer.solana.com/tx/4wVf7Mqv9NR9tpFofwa96bMQ57KPxGKAUyjqoFA1X5Z4bQJpiJNTy4ndsteeDL5E95qyb1k16Bpw1u1BVek9YrRv?cluster=devnet",
       "error": null,
       "code": null
     },
     {
       "label": "acquire_sets: participant buys 10 complete sets",
       "ok": true,
-      "signature": "kMUgAvs8ZQV9LAgEeE7UCwFJvwD71zL39tiqH9A5ZgAUif9hrWEtYtRvHyrhYHTy8jYTrAxzNJidkWGJtN1MfKX",
-      "explorer": "https://explorer.solana.com/tx/kMUgAvs8ZQV9LAgEeE7UCwFJvwD71zL39tiqH9A5ZgAUif9hrWEtYtRvHyrhYHTy8jYTrAxzNJidkWGJtN1MfKX?cluster=devnet",
+      "signature": "TWJbrFQ4ydnqmHM8wvaW35ZjLWEK5fwPoF8ujMjsnDPBSK7D4b5iJnGrc4sD7SjBot7R8tWenB9vJ6RaNuutVMP",
+      "explorer": "https://explorer.solana.com/tx/TWJbrFQ4ydnqmHM8wvaW35ZjLWEK5fwPoF8ujMjsnDPBSK7D4b5iJnGrc4sD7SjBot7R8tWenB9vJ6RaNuutVMP?cluster=devnet",
       "error": null,
       "code": null
     },
     {
       "label": "release_reserve before finalization (attack)",
       "ok": true,
-      "signature": "EXVL9yxTzfx9pwe63HSsUJPcMQmy6S2SdzxeeWwtNE9w6qJBFkVKSJRNYwAp4dngWYrnPLSBY1UcqbeTjYqPvdM",
-      "explorer": "https://explorer.solana.com/tx/EXVL9yxTzfx9pwe63HSsUJPcMQmy6S2SdzxeeWwtNE9w6qJBFkVKSJRNYwAp4dngWYrnPLSBY1UcqbeTjYqPvdM?cluster=devnet",
+      "signature": "5VSxmRKSnypikQgrKTJDD8tHtQ4N4ysarnXTYKfNk7gaD1oMP3tJnNZzfNo1qEmMcF8NUrFD1SqJxZ2vYo5zcgv6",
+      "explorer": "https://explorer.solana.com/tx/5VSxmRKSnypikQgrKTJDD8tHtQ4N4ysarnXTYKfNk7gaD1oMP3tJnNZzfNo1qEmMcF8NUrFD1SqJxZ2vYo5zcgv6?cluster=devnet",
       "error": "MarketNotFinalized",
       "code": 6041
     },
     {
       "label": "finalize with a genuine later in-window update (attack: not first): pyth receiver posts/verifies VAA (1/1)",
       "ok": true,
-      "signature": "49vFbYfjKLNeB1wpjkuZRqWv1ymrtqbF29p6GtxM4NmiCh6njUWQYy9htSc5UM48diSmVqRFKhLGPfrkdzkARkCC",
-      "explorer": "https://explorer.solana.com/tx/49vFbYfjKLNeB1wpjkuZRqWv1ymrtqbF29p6GtxM4NmiCh6njUWQYy9htSc5UM48diSmVqRFKhLGPfrkdzkARkCC?cluster=devnet",
+      "signature": "4FuNFa7vB4HoFvA8VuvXwvzeQWgpmgtNnuVZtC3ktAjH6VDTQZs4V2MhoKax7qrJ8LRtsai6kfMnAQAMGjC1xZTs",
+      "explorer": "https://explorer.solana.com/tx/4FuNFa7vB4HoFvA8VuvXwvzeQWgpmgtNnuVZtC3ktAjH6VDTQZs4V2MhoKax7qrJ8LRtsai6kfMnAQAMGjC1xZTs?cluster=devnet",
       "error": null,
       "code": null
     },
     {
       "label": "finalize with a genuine later in-window update (attack: not first)",
       "ok": true,
-      "signature": "kVGakk4qzebVWKxMHF8anwEzu53EHMs2andtz7tEmd6zho1gghsBazngUbbwq7jPkXjL1rvtYFH7tS8AN3tKzqc",
-      "explorer": "https://explorer.solana.com/tx/kVGakk4qzebVWKxMHF8anwEzu53EHMs2andtz7tEmd6zho1gghsBazngUbbwq7jPkXjL1rvtYFH7tS8AN3tKzqc?cluster=devnet",
+      "signature": "2byUdm1AbK3rDo2abcuVmCSz3csufXToba6swXzySoyQpLjL9MTGXisH6ULtue8cw34wx3gZEXT3ZhoEgsggGNkg",
+      "explorer": "https://explorer.solana.com/tx/2byUdm1AbK3rDo2abcuVmCSz3csufXToba6swXzySoyQpLjL9MTGXisH6ULtue8cw34wx3gZEXT3ZhoEgsggGNkg?cluster=devnet",
       "error": "ObservationNotFirstInWindow",
       "code": 6037
     },
     {
       "label": "finalize: third party posts first update at observation_start and settles: pyth receiver posts/verifies VAA (1/1)",
       "ok": true,
-      "signature": "fSg6CZcDL9XL2Cbsz3fRTCu1SM72DuDX8FdcSjvemievqywvCfgYrAtai6yff38eYSnnDp6bxjmjqxEpJuEM9Wb",
-      "explorer": "https://explorer.solana.com/tx/fSg6CZcDL9XL2Cbsz3fRTCu1SM72DuDX8FdcSjvemievqywvCfgYrAtai6yff38eYSnnDp6bxjmjqxEpJuEM9Wb?cluster=devnet",
+      "signature": "3ntsr532B9X8pKqUmRpsWECnFmAnEomKj1xXoxGk8U5nDx8V1jxPdx4SnoESgjXxNTRGEMTCGZJVmin2KRnNv1Un",
+      "explorer": "https://explorer.solana.com/tx/3ntsr532B9X8pKqUmRpsWECnFmAnEomKj1xXoxGk8U5nDx8V1jxPdx4SnoESgjXxNTRGEMTCGZJVmin2KRnNv1Un?cluster=devnet",
       "error": null,
       "code": null
     },
     {
       "label": "finalize: third party posts first update at observation_start and settles",
       "ok": true,
-      "signature": "3qUPLKk3gY7QxBHnCcVHaobhqLqLuNgoRt8bKBmhtSU1bcjE4FvftdnfNEujLxL7qizncgJXmnR7e8Vy5rDSdtE1",
-      "explorer": "https://explorer.solana.com/tx/3qUPLKk3gY7QxBHnCcVHaobhqLqLuNgoRt8bKBmhtSU1bcjE4FvftdnfNEujLxL7qizncgJXmnR7e8Vy5rDSdtE1?cluster=devnet",
+      "signature": "3GfWYNraEo5xcpd6CRWTqUKkZ6NQ2Q314Qi5jqPKoeoHYziFAcwiu46XotTFN29oVA79rx84xaCWpLrACjYf6Wo7",
+      "explorer": "https://explorer.solana.com/tx/3GfWYNraEo5xcpd6CRWTqUKkZ6NQ2Q314Qi5jqPKoeoHYziFAcwiu46XotTFN29oVA79rx84xaCWpLrACjYf6Wo7?cluster=devnet",
       "error": null,
       "code": null
     },
     {
       "label": "duplicate finalize (attack)",
       "ok": true,
-      "signature": "4jKmkWxRVDZWbphjHUiKgMkJGRyPvb2Upv6brT7uzzS7GgFH73YPzrBiNzqFjL3DCVRyLEj3nmvUV8bE89wRXMkA",
-      "explorer": "https://explorer.solana.com/tx/4jKmkWxRVDZWbphjHUiKgMkJGRyPvb2Upv6brT7uzzS7GgFH73YPzrBiNzqFjL3DCVRyLEj3nmvUV8bE89wRXMkA?cluster=devnet",
+      "signature": "2XwmLFqi8Q7QFms2hh5TUrJJEFXLo7d2HUZtA6kL6HGNgUWJVzbmsrNPcfTLf37NTdzbvfT9mM61GJCjQDkC7tuM",
+      "explorer": "https://explorer.solana.com/tx/2XwmLFqi8Q7QFms2hh5TUrJJEFXLo7d2HUZtA6kL6HGNgUWJVzbmsrNPcfTLf37NTdzbvfT9mM61GJCjQDkC7tuM?cluster=devnet",
       "error": "MarketAlreadyFinalized",
       "code": 6019
     },
     {
       "label": "claim_benefit after timely settlement (attack: promise kept)",
       "ok": true,
-      "signature": "3vBVrLzTttk8bXXggGDDPMMboDnv1og96uFPoexgCuL3n7raikzsMNjnQny1MXE4Ajmip2WnYQHkZy4dogi6HQxe",
-      "explorer": "https://explorer.solana.com/tx/3vBVrLzTttk8bXXggGDDPMMboDnv1og96uFPoexgCuL3n7raikzsMNjnQny1MXE4Ajmip2WnYQHkZy4dogi6HQxe?cluster=devnet",
+      "signature": "2AvrfetqL2L8gYuxEUo1NgnjvXS6c8jKhDPDpiWVaxtNJHbosXmJM6WDJU9B6Zr6AVou2D4sd4a7AtGMHmNgKoh",
+      "explorer": "https://explorer.solana.com/tx/2AvrfetqL2L8gYuxEUo1NgnjvXS6c8jKhDPDpiWVaxtNJHbosXmJM6WDJU9B6Zr6AVou2D4sd4a7AtGMHmNgKoh?cluster=devnet",
       "error": "MarketNotExpired",
       "code": 6025
     },
     {
       "label": "expire a finalized market (attack)",
       "ok": true,
-      "signature": "3hBkhwBUr9M5m7u5L94XBB5zXw6GuZfqKRaghvsLRr2c4VFBj65dorwn17hB3HPSELkCUJKdbhtTvYgKA4ErL7bQ",
-      "explorer": "https://explorer.solana.com/tx/3hBkhwBUr9M5m7u5L94XBB5zXw6GuZfqKRaghvsLRr2c4VFBj65dorwn17hB3HPSELkCUJKdbhtTvYgKA4ErL7bQ?cluster=devnet",
+      "signature": "5MapHp5MgndxMnfBGb3KmwpAugyCozVyFXBHFRhRZERYxuSEytbx33r9BYJzWW7Z41DzUkSCYmfPSVW5eLjKzGLT",
+      "explorer": "https://explorer.solana.com/tx/5MapHp5MgndxMnfBGb3KmwpAugyCozVyFXBHFRhRZERYxuSEytbx33r9BYJzWW7Z41DzUkSCYmfPSVW5eLjKzGLT?cluster=devnet",
       "error": "MarketAlreadyFinalized",
       "code": 6019
     },
     {
       "label": "release_reserve redirected to a non-creator account (attack)",
       "ok": true,
-      "signature": "2ccSNPXynsERhkGMy17ThVXAKxYUr21LAUWEPzK1Fx7TdrgCrcJvEWxBDFeQheqMjAPBTuQFzHBL4ViWDLXrdCKr",
-      "explorer": "https://explorer.solana.com/tx/2ccSNPXynsERhkGMy17ThVXAKxYUr21LAUWEPzK1Fx7TdrgCrcJvEWxBDFeQheqMjAPBTuQFzHBL4ViWDLXrdCKr?cluster=devnet",
+      "signature": "298sVvLUnNT4TR3HxPc7Ue5S5uJmU5juipc2kXNT2h6ksymhvVxzCKRxWE2iXDEgFYcwmZHREHZLMueuaB5nNRmN",
+      "explorer": "https://explorer.solana.com/tx/298sVvLUnNT4TR3HxPc7Ue5S5uJmU5juipc2kXNT2h6ksymhvVxzCKRxWE2iXDEgFYcwmZHREHZLMueuaB5nNRmN?cluster=devnet",
       "error": "ConstraintTokenOwner",
       "code": 2015
     },
     {
       "label": "release_reserve: permissionless, reserve returns to creator",
       "ok": true,
-      "signature": "2kivQkgp4QSGQgkkTLmc5gVtNiMCr1EHEj97vAL2nE6yTdaBGyroTXwpeyVpiCwCcL5qDMULhxJru9PdPN8S2zjg",
-      "explorer": "https://explorer.solana.com/tx/2kivQkgp4QSGQgkkTLmc5gVtNiMCr1EHEj97vAL2nE6yTdaBGyroTXwpeyVpiCwCcL5qDMULhxJru9PdPN8S2zjg?cluster=devnet",
+      "signature": "4mdza3utcDccoGkVzDcDuzHkq454mHikXq3uDKMPu9jqkPpFqMU5kKzymGA256e5j7L6yPCg5PeoumbFhh5JxHCX",
+      "explorer": "https://explorer.solana.com/tx/4mdza3utcDccoGkVzDcDuzHkq454mHikXq3uDKMPu9jqkPpFqMU5kKzymGA256e5j7L6yPCg5PeoumbFhh5JxHCX?cluster=devnet",
       "error": null,
       "code": null
     },
     {
       "label": "duplicate release_reserve (attack)",
       "ok": true,
-      "signature": "qwb5gLHByCzpNrHT8SccwZFvGjZEdzzXJ82Qvy3VgLcMwJiyhtay8H7eBiYazRR7zAudJ5gs5GFwobxUKKMJc9f",
-      "explorer": "https://explorer.solana.com/tx/qwb5gLHByCzpNrHT8SccwZFvGjZEdzzXJ82Qvy3VgLcMwJiyhtay8H7eBiYazRR7zAudJ5gs5GFwobxUKKMJc9f?cluster=devnet",
+      "signature": "ATLV3eC8ksdj9tHJ4Ff3Kjb9frGPmf6G2am5d2s6qWrVfwE3bYvdJzGHeLxbrTG3QqYLhUmDFfwBGYSqdb9DSgA",
+      "explorer": "https://explorer.solana.com/tx/ATLV3eC8ksdj9tHJ4Ff3Kjb9frGPmf6G2am5d2s6qWrVfwE3bYvdJzGHeLxbrTG3QqYLhUmDFfwBGYSqdb9DSgA?cluster=devnet",
       "error": "GuaranteeNotActive",
       "code": 6021
     },
     {
       "label": "redeem: participant collects winning units x C",
       "ok": true,
-      "signature": "3MR3ntYouMLcpU5MsjR1YpoRRSJVEoHWjSD67YKEhLJ491gndfoJZr79AGmfUHXEuWNb9FFQqSfuGMYzKGamFoQC",
-      "explorer": "https://explorer.solana.com/tx/3MR3ntYouMLcpU5MsjR1YpoRRSJVEoHWjSD67YKEhLJ491gndfoJZr79AGmfUHXEuWNb9FFQqSfuGMYzKGamFoQC?cluster=devnet",
+      "signature": "22i4R6Vp2pxRvwjmTsNyofcnkiFkpwLt4rfc6QwFza74Q1tNJarHM73348rCbJNQNoDYGJz3aprFi3vcMGAMf2L9",
+      "explorer": "https://explorer.solana.com/tx/22i4R6Vp2pxRvwjmTsNyofcnkiFkpwLt4rfc6QwFza74Q1tNJarHM73348rCbJNQNoDYGJz3aprFi3vcMGAMf2L9?cluster=devnet",
       "error": null,
       "code": null
     },
     {
       "label": "duplicate redeem (attack)",
       "ok": true,
-      "signature": "5mU6SBEtxzNpxzkxmzNyQDb4CS6nua78a6VjELhvBrrWHwnkTcS3fYDQzoYHRqfgSm27wLmGnHDG8D6jVU7AK3ym",
-      "explorer": "https://explorer.solana.com/tx/5mU6SBEtxzNpxzkxmzNyQDb4CS6nua78a6VjELhvBrrWHwnkTcS3fYDQzoYHRqfgSm27wLmGnHDG8D6jVU7AK3ym?cluster=devnet",
+      "signature": "iEu4p732vF3XVt34HcEwzpEjXv2HbwHBHSTzzpZVJFirfdDtyjMvm6XpJuem6XAsgy29UeVQyEUznxeQPZkGQSW",
+      "explorer": "https://explorer.solana.com/tx/iEu4p732vF3XVt34HcEwzpEjXv2HbwHBHSTzzpZVJFirfdDtyjMvm6XpJuem6XAsgy29UeVQyEUznxeQPZkGQSW?cluster=devnet",
       "error": "AlreadyRedeemed",
       "code": 6023
     }

@@ -1,4 +1,5 @@
 pub mod acquire_sets;
+pub mod amm;
 pub mod claim_benefit;
 pub mod create_market;
 pub mod expire;
@@ -8,6 +9,7 @@ pub mod redeem;
 pub mod release_reserve;
 
 pub use acquire_sets::*;
+pub use amm::*;
 pub use claim_benefit::*;
 pub use create_market::*;
 pub use expire::*;

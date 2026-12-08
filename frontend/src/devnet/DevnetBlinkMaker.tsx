@@ -59,7 +59,7 @@ export default function DevnetBlinkMaker() {
                 <span className="bl-st">
                   <b>Buttons on the post</b>
                   <span className="muted">
-                    1, 5 and 10 sets at {fmtTest(m.costPerSet)} TEST each. Each set is 1 YES + 1 NO, covered if late.
+                    1, 5 and 10 sets at {fmtTest(m.costPerSet)} cUSD each. Each set is 1 YES + 1 NO, covered if late.
                   </span>
                 </span>
               </div>
