@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { GuaranteeStatus, MarketStatus } from '../lib/types'
+import { gsap, reducedMotion, riseLines, ScrollTrigger } from '../lib/motion'
 
 export function Corners() {
   return (
@@ -12,25 +13,56 @@ export function Corners() {
   )
 }
 
-/** Adds `.in` to every `.reveal` inside the container when it scrolls into view. */
+/** Animates every `.reveal` inside the container in as it scrolls into view.
+ *  Elements arriving together are staggered in document order. Runs after every
+ *  render but only picks up `.reveal` nodes it has not seen, so content that
+ *  mounts later still animates. Settled elements get `.in` and lose inline styles. */
 export function useReveal<T extends HTMLElement>() {
   const ref = useRef<T>(null)
+  const ctx = useRef<gsap.Context | null>(null)
+  // own context, created and reverted with the component. On cleanup, unsettled
+  // elements lose their "seen" mark so a remount (StrictMode, HMR) animates them again.
   useEffect(() => {
     const root = ref.current
-    if (!root) return
-    const els = root.querySelectorAll<HTMLElement>('.reveal')
-    const io = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            e.target.classList.add('in')
-            io.unobserve(e.target)
-          }
-        }),
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
-    )
-    els.forEach((el) => io.observe(el))
-    return () => io.disconnect()
+    ctx.current = gsap.context(() => {}, root ?? undefined)
+    return () => {
+      ctx.current?.revert()
+      ctx.current = null
+      root?.querySelectorAll<HTMLElement>('.reveal[data-rv]:not(.in)').forEach((el) => delete el.dataset.rv)
+    }
+  }, [])
+  useEffect(() => {
+    const root = ref.current
+    const c = ctx.current
+    if (!root || !c) return
+    const els = Array.from(root.querySelectorAll<HTMLElement>('.reveal:not([data-rv])'))
+    if (!els.length) return
+    els.forEach((el) => (el.dataset.rv = ''))
+    const settle = (el: Element) => {
+      el.classList.add('in')
+      gsap.set(el, { clearProps: 'opacity,visibility,transform' })
+    }
+    if (reducedMotion()) return els.forEach(settle)
+    c.add(() => {
+      ScrollTrigger.batch(els, {
+        start: 'top 92%',
+        once: true,
+        onEnter: (batch) => {
+          const heads = batch.filter((el) => el.tagName === 'H2' || el.tagName === 'H1') as HTMLElement[]
+          const rest = batch.filter((el) => !heads.includes(el as HTMLElement))
+          heads.forEach((h, i) => {
+            settle(h)
+            riseLines(h, i * 0.09)
+          })
+          if (rest.length)
+            gsap.fromTo(
+              rest,
+              { autoAlpha: 0, y: 28 },
+              { autoAlpha: 1, y: 0, stagger: 0.09, delay: heads.length ? 0.12 : 0, overwrite: true, onComplete: () => rest.forEach(settle) },
+            )
+        },
+      })
+    })
   })
   return ref
 }

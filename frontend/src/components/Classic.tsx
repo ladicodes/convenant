@@ -44,21 +44,18 @@ export function Classic(p: { id?: string; side?: Side; setSide?: (s: Side) => vo
 
   const [units, setUnits] = useState(10)
   const [hover, setHover] = useState<Side | null>(null)
-  const [lean, setLean] = useState(0) // pointer pull on the divide, -1..1
   const [fx, setFx] = useState<Fx[]>([])
   const [thump, setThump] = useState<Side | null>(null)
   const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null)
   const [mineFeed, setMineFeed] = useState<{ side: Side; units: number }[]>([])
   const box = useRef<HTMLElement>(null)
   const lastTap = useRef<{ side: Side; t: number }>({ side: 'YES', t: 0 })
-  const raf = useRef(0)
 
   const candles = useMemo(
     () => (m ? makeCandles(m.id, strikeNum(m), Math.floor(Date.now() / 60000) * 60) : []),
     [m?.id], // eslint-disable-line react-hooks/exhaustive-deps
   )
   useEffect(() => setMineFeed([]), [m?.id])
-  useEffect(() => () => cancelAnimationFrame(raf.current), [])
 
   // flash the lead pill when the leader changes
   const strike = m ? strikeNum(m) : 0
@@ -97,10 +94,10 @@ export function Classic(p: { id?: string; side?: Side; setSide?: (s: Side) => vo
     .join(' ')
   const recent = candles.slice(-16).map((k) => k.close >= strike)
 
-  // the divide: crowd sets the base, hover and pointer lean it, the picked side holds a little more room
-  const base = 50 + (yesPct / 100 - 0.5) * 24
-  const mid = base + (hover === 'YES' ? 9 : hover === 'NO' ? -9 : side === 'YES' ? 3 : -3) + lean * 4
+  // the divide sits exactly at the crowd split: 48% Yes puts it 48% across. Only the
+  // percentage moves it; clamped so the slanted line never leaves the frame.
   const tilt = 8
+  const mid = Math.min(100 - tilt, Math.max(tilt, yesPct))
 
   const place = (s: Side, u: number, at?: { x: number; y: number }) => {
     if (role !== 'trader') {
@@ -133,13 +130,6 @@ export function Classic(p: { id?: string; side?: Side; setSide?: (s: Side) => vo
     }
   }
 
-  const onMove = (e: React.MouseEvent) => {
-    const r = box.current!.getBoundingClientRect()
-    const x = ((e.clientX - r.left) / r.width) * 2 - 1
-    cancelAnimationFrame(raf.current)
-    raf.current = requestAnimationFrame(() => setLean(Math.max(-1, Math.min(1, x))))
-  }
-
   const onKey = (e: React.KeyboardEvent) => {
     if ((e.target as HTMLElement).closest('button, input, select, a')) return
     if (e.key === 'ArrowLeft') setSide('YES')
@@ -157,11 +147,7 @@ export function Classic(p: { id?: string; side?: Side; setSide?: (s: Side) => vo
       ref={box}
       tabIndex={0}
       onKeyDown={onKey}
-      onMouseMove={onMove}
-      onMouseLeave={() => {
-        setLean(0)
-        setHover(null)
-      }}
+      onMouseLeave={() => setHover(null)}
       aria-label="Pick a side. Arrow keys switch, Enter takes it."
       className={`cl ${side === 'YES' ? 'pick-y' : 'pick-n'} ${hover ? `hov-${hover === 'YES' ? 'y' : 'n'}` : ''}`}
     >

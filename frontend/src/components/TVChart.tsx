@@ -77,8 +77,8 @@ export function TVChart(p: {
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: 'rgba(244,238,227,0.35)', labelBackgroundColor: '#222' },
-        horzLine: { color: 'rgba(244,238,227,0.35)', labelBackgroundColor: '#222' },
+        vertLine: { color: 'rgba(244,238,227,0.35)', labelBackgroundColor: '#262420' },
+        horzLine: { color: 'rgba(244,238,227,0.35)', labelBackgroundColor: '#262420' },
       },
       rightPriceScale: { borderColor: 'rgba(244,238,227,0.1)', scaleMargins: { top: 0.12, bottom: 0.1 } },
       timeScale: { borderColor: 'rgba(244,238,227,0.1)', timeVisible: true, secondsVisible: false, rightOffset: 4 },

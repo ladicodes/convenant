@@ -73,7 +73,7 @@ export function MarketDetail() {
                     <span className="num">{fmt(g.ratePerUnit)}</span>
                     <span className="muted">test units per eligible position if the deadline is missed</span>
                   </div>
-                  <dl className="kv">
+                  <dl className="kv tiles">
                     <div>
                       <dt>Settlement deadline</dt>
                       <dd>

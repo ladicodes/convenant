@@ -184,7 +184,7 @@ export function Verify() {
                 <code>{json}</code>
               </pre>
             ) : (
-              <dl className="vf-fields">
+              <dl className="vf-fields tiles">
                 {Object.entries(raw as Record<string, unknown>).map(([k, v]) => (
                   <div key={k}>
                     <dt className="mono">{k}</dt>

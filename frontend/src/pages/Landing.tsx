@@ -8,11 +8,23 @@ import { SecHead, useNow, useReveal } from '../components/ui'
 import { clock } from '../lib/store'
 import type { Market } from '../lib/types'
 import { Icon } from '../components/Icon'
+import { gsap, reducedMotion, useGSAP } from '../lib/motion'
 
 export function Landing() {
   const c = useClient()
   const now = useNow()
   const ref = useReveal<HTMLDivElement>()
+  // headline lines rise out of their masks; the card's progress track draws in after
+  useGSAP(
+    () => {
+      if (reducedMotion()) return
+      gsap
+        .timeline({ delay: 0.15 })
+        .from('.hx-h1 .ln > span', { yPercent: 110, duration: 1.1, stagger: 0.12 })
+        .from('.hx-track i', { scaleX: 0, transformOrigin: 'left center', duration: 1.4, clearProps: 'transform' }, 0.5)
+    },
+    { scope: ref },
+  )
   const bare = c.market('sol-240')!
   const covered = c.market('sol-240-c')!
 
@@ -24,10 +36,9 @@ export function Landing() {
           <span className="hx-chip reveal">
             <i className="live-dot" /> Live on Solana devnet
           </span>
-          <h1 className="reveal d1">
-            If the result is late,
-            <br />
-            you get paid.
+          <h1 className="hx-h1">
+            <span className="ln"><span>If the result is late,</span></span>
+            <span className="ln"><span>you get paid.</span></span>
           </h1>
           <p className="reveal d2">
             Market creators lock money behind their settlement deadline. Miss it, and every covered position is paid a

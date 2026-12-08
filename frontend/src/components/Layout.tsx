@@ -1,6 +1,7 @@
-import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom'
+import { gsap, reducedMotion, ScrollTrigger, useGSAP } from '../lib/motion'
 import { RoleContext, clock, short, useClient } from '../lib/store'
 import { WALLETS } from '../lib/sim'
 import type { Market, Role } from '../lib/types'
@@ -8,6 +9,7 @@ import { fmt } from '../lib/units'
 import { useNow } from './ui'
 import { Mark } from './CreatorRow'
 import { Icon } from './Icon'
+import { Logo } from './Logo'
 import { PROGRAM_ID, explorer } from '../lib/chain'
 import { WALLET_APPS, balances, connectWallet, detected, disconnectWallet, fmtTest, restoreWallet, useDevWallet } from '../lib/wallet'
 
@@ -131,7 +133,7 @@ function Wallet() {
           <span className="mono">{short(dw.address)}</span>
         </button>
         {open && (
-          <div className="wallet-pop panel" role="menu">
+          <div className="wallet-pop panel milk" role="menu">
             <div className="label" style={{ marginBottom: 10 }}>
               {dw.name} · devnet
             </div>
@@ -215,7 +217,7 @@ function Wallet() {
       )}
 
       {open && connected && (
-        <div className="wallet-pop panel" role="menu">
+        <div className="wallet-pop panel milk" role="menu">
           <div className="label" style={{ marginBottom: 10 }}>Demo wallet</div>
           {(['trader', 'creator'] as Role[]).map((r) => (
             <button
@@ -277,24 +279,60 @@ function SignIn({ onClose, onPick }: { onClose: () => void; onPick: (r: Role) =>
     }
   }, [onClose])
 
+  const found = WALLET_APPS.filter((w) => detected(w.name))
+  const missing = WALLET_APPS.filter((w) => !detected(w.name))
+
   return createPortal(
     <div className="si-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="si" role="dialog" aria-modal="true" aria-labelledby="si-title">
+      <div className="si milk" role="dialog" aria-modal="true" aria-labelledby="si-title">
         <div className="si-head">
-          <h2 id="si-title">Sign in</h2>
+          <div>
+            <h2 id="si-title">Sign in</h2>
+            <p>Connect a wallet on devnet, or try it with a funded test wallet.</p>
+          </div>
           <button className="si-x" onClick={onClose} aria-label="Close">
             <Icon name="x" />
           </button>
         </div>
 
-        <div className="si-body">
-          <section className="si-demo">
-            <span className="si-label">Try the demo</span>
-            <p>Pick a funded test wallet. Nothing to install, no seed phrase.</p>
+        <section className="si-sec">
+          <span className="si-label">Your wallet</span>
+          {found.length ? (
+            <div className="si-rows">
+              {found.map((w, i) => (
+                <button
+                  key={w.name}
+                  ref={i === 0 ? first : undefined}
+                  className="si-row"
+                  disabled={dw.busy}
+                  onClick={() => {
+                    setTrying(w.name)
+                    connectWallet(w.name)
+                  }}
+                >
+                  <span className="si-mono">{w.k}</span>
+                  <span className="si-txt">
+                    <b>{w.name}</b>
+                    <span>{dw.busy && trying === w.name ? 'Waiting for approval…' : 'Detected in this browser'}</span>
+                  </span>
+                  <Icon name="arrowRight" className="si-arr" />
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="si-empty">No Solana wallet found in this browser. Use a test wallet below.</p>
+          )}
+          {missing.length > 0 && <p className="si-also">Also works with {missing.map((w) => w.name).join(', ')}.</p>}
+          {dw.error && <p className="si-err">{dw.error}</p>}
+        </section>
+
+        <section className="si-sec">
+          <span className="si-label">Test wallets</span>
+          <div className="si-rows">
             {(['trader', 'creator'] as Role[]).map((r, i) => (
-              <button key={r} ref={i === 0 ? first : undefined} className="si-opt big" onClick={() => onPick(r)}>
-                <span className={`si-ico ${r}`}>
-                  <Icon name={r === 'trader' ? 'user' : 'vault'} size={18} />
+              <button key={r} ref={!found.length && i === 0 ? first : undefined} className="si-row" onClick={() => onPick(r)}>
+                <span className="si-mono">
+                  <Icon name={r === 'trader' ? 'user' : 'vault'} size={15} />
                 </span>
                 <span className="si-txt">
                   <b>{r === 'trader' ? 'Trader' : 'Market creator'}</b>
@@ -302,123 +340,190 @@ function SignIn({ onClose, onPick }: { onClose: () => void; onPick: (r: Role) =>
                     {short(WALLETS[r], 4)} · {fmt(c.balance(WALLETS[r]))} test
                   </span>
                 </span>
-                <Icon name="chevronRight" className="si-arr" />
+                <Icon name="arrowRight" className="si-arr" />
               </button>
             ))}
-          </section>
+          </div>
+        </section>
 
-          <section className="si-apps">
-            <span className="si-label">On this device</span>
-            <button className="si-google" disabled title="Needs an embedded-wallet provider, added with the devnet program">
-              <span className="si-g" aria-hidden>
-                G
-              </span>
-              Continue with Google
-              <span className="tag">Soon</span>
-            </button>
-            <div className="si-list">
-              {WALLET_APPS.map((w) => {
-                const found = detected(w.name)
-                return (
-                  <button
-                    key={w.name}
-                    className="si-opt"
-                    disabled={!found || dw.busy}
-                    title={found ? `Connect ${w.name} on devnet` : `${w.name} is not installed in this browser`}
-                    onClick={() => {
-                      setTrying(w.name)
-                      connectWallet(w.name)
-                    }}
-                  >
-                    <span className="si-ico app">{w.k}</span>
-                    <span className="si-txt">
-                      <b>{w.name}</b>
-                      {found && <span className="mono ok-text">detected</span>}
-                    </span>
-                    <span className="tag">{dw.busy && trying === w.name ? 'Connecting…' : found ? 'Devnet' : 'Not installed'}</span>
-                  </button>
-                )
-              })}
-            </div>
-            {dw.error && <p className="late-text si-err">{dw.error}</p>}
-            <div className="si-note">
-              <span className="live-dot" />
-              <span>Set your wallet to devnet. You need a little devnet SOL for fees and TEST tokens from the deployer. No wallet? Use a demo wallet on the left.</span>
-            </div>
-          </section>
-        </div>
+        <p className="si-foot">Devnet needs a little SOL for fees and TEST tokens from the deployer. Nothing here is real money.</p>
       </div>
     </div>,
     document.body,
   )
 }
 
+const NAV: [string, string][] = [
+  ['/markets', 'Markets'],
+  ['/blinks', 'Blinks'],
+  ['/portfolio', 'Portfolio'],
+  ['/leaderboard', 'Leaderboard'],
+  ['/creators', 'Creators'],
+  ['/verify', 'Verify'],
+  ['/how', 'How it works'],
+]
+
 function Nav() {
+  const { pathname } = useLocation()
+  // header firms up (denser glass, soft shadow) once the page scrolls under it
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8)
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
+  // phone/tablet menu: closes on navigation and Escape, locks page scroll while open
+  const [menu, setMenu] = useState(false)
+  const sheet = useRef<HTMLDivElement>(null)
+  useEffect(() => setMenu(false), [pathname])
+  useEffect(() => {
+    if (!menu) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false)
+    document.addEventListener('keydown', onKey)
+    document.documentElement.classList.add('menu-open')
+    if (sheet.current && !reducedMotion())
+      gsap.fromTo(
+        sheet.current.querySelectorAll('nav a, p'),
+        { autoAlpha: 0, y: 18 },
+        { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.04, ease: 'expo.out' },
+      )
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.documentElement.classList.remove('menu-open')
+    }
+  }, [menu])
+  // underline glides to the active page; fades out where no nav link is active
+  const links = useRef<HTMLElement>(null)
+  const ind = useRef<HTMLElement>(null)
+  useGSAP(
+    () => {
+      const place = (animate: boolean) => {
+        const a = links.current?.querySelector<HTMLElement>('a.active')
+        if (!ind.current) return
+        if (!a) return gsap.to(ind.current, { autoAlpha: 0, duration: 0.25 })
+        const vars = { x: a.offsetLeft, width: a.offsetWidth, autoAlpha: 1 }
+        if (!animate || reducedMotion()) gsap.set(ind.current, vars)
+        else gsap.to(ind.current, { ...vars, duration: 0.55, ease: 'expo.out' })
+      }
+      place(gsap.getProperty(ind.current!, 'width') !== 0)
+      const onResize = () => place(false)
+      window.addEventListener('resize', onResize)
+      return () => window.removeEventListener('resize', onResize)
+    },
+    { dependencies: [pathname] },
+  )
   return (
-    <header className="nav">
+    <header className={`nav ${scrolled ? 'is-scrolled' : ''}`}>
       <div className="nav-inner">
         <Link to="/" className="brand" aria-label="Covenant home">
-          <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden>
-            <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" strokeWidth="1.4" />
-            <circle cx="16" cy="16" r="7" fill="none" stroke="var(--seal)" strokeWidth="1.4" strokeDasharray="2 2" />
-            <path d="M16 3v5" stroke="var(--seal)" strokeWidth="1.4" />
-          </svg>
-          <span>COVENANT</span>
+          <Logo size={26} />
         </Link>
-        <nav className="nav-links" aria-label="Primary">
-          <NavLink to="/markets" end>
-            Markets
-          </NavLink>
-          <NavLink to="/blinks">Blinks</NavLink>
-          <NavLink to="/portfolio">Portfolio</NavLink>
-          <NavLink to="/leaderboard">Leaderboard</NavLink>
-          <NavLink to="/creators">Creators</NavLink>
-          <NavLink to="/verify">Verify</NavLink>
-          <NavLink to="/how">How it works</NavLink>
+        <nav className="nav-links" aria-label="Primary" ref={links}>
+          <i className="nav-ind" aria-hidden ref={ind} />
+          {NAV.map(([to, label]) => (
+            <NavLink key={to} to={to} end={to === '/markets'}>
+              {label}
+            </NavLink>
+          ))}
         </nav>
         <Wallet />
+        <button
+          type="button"
+          className={`nav-burger ${menu ? 'open' : ''}`}
+          aria-label={menu ? 'Close menu' : 'Open menu'}
+          aria-expanded={menu}
+          aria-controls="mnav"
+          onClick={() => setMenu((v) => !v)}
+        >
+          <i />
+          <i />
+        </button>
       </div>
+      {menu &&
+        createPortal(
+          <div className="mnav" id="mnav" ref={sheet} role="dialog" aria-modal="true" aria-label="Menu">
+            <nav aria-label="Primary">
+              {NAV.map(([to, label], i) => (
+                <NavLink key={to} to={to} end={to === '/markets'} onClick={() => setMenu(false)}>
+                  <span className="mono">{String(i + 1).padStart(2, '0')}</span>
+                  {label}
+                </NavLink>
+              ))}
+            </nav>
+            <p className="muted">Devnet only · not regulated insurance · no guaranteed returns</p>
+          </div>,
+          document.body,
+        )}
     </header>
   )
 }
 
 function Footer() {
+  const top = () => window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })
   return (
     <footer className="footer">
       <div className="wrap">
-        <div className="foot-big">
-          <span className="serif">Put something</span> on the line.
+        {/* closing call to action */}
+        <div className="fo-cta">
+          <h2 className="fo-head">
+            <span className="serif">Put something</span> on the line.
+          </h2>
+          <div className="fo-cta-r">
+            <p className="muted">Take a side on a market whose deadline is backed by money, or back your own.</p>
+            <div className="fo-btns">
+              <Link to="/markets" className="btn btn-primary">
+                Browse markets <Icon name="arrowRight" className="arr" />
+              </Link>
+              <Link to="/creators" className="btn">
+                Back a deadline
+              </Link>
+            </div>
+          </div>
         </div>
-        <div className="foot-grid">
-          <div>
-            <div className="label">Covenant</div>
+
+        <div className="fo-cols">
+          <div className="fo-brand">
+            <Link to="/" className="brand" aria-label="Covenant home">
+              <Logo size={22} />
+            </Link>
             <p className="muted">Creator-funded settlement deadline protection for prediction markets on Solana.</p>
-          </div>
-          <div>
-            <div className="label">Product</div>
-            <Link to="/markets">Markets</Link>
-            <Link to="/verify">Independent read</Link>
-            <Link to="/portfolio">Portfolio</Link>
-            <Link to="/creators">Creators</Link>
-            <Link to="/leaderboard">Leaderboard</Link>
-            <Link to="/blinks">Blinks</Link>
-            <Link to="/how">How it works</Link>
-          </div>
-          <div>
-            <div className="label">Boundary</div>
-            <span className="muted">Devnet only</span>
-            <span className="muted">Not regulated insurance</span>
-            <span className="muted">No guaranteed returns</span>
-          </div>
-          <div>
-            <div className="label">Build</div>
-            <span className="muted mono">Proposal V4</span>
-            <span className="muted mono">Solana · Anchor · Pyth</span>
-            <span className="muted mono">Dec 2026</span>
-            <a className="muted" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">
-              Charts by TradingView
+            <a className="fo-status" href={explorer(PROGRAM_ID)} target="_blank" rel="noreferrer">
+              <i className="live-dot" /> Live on devnet · <span className="mono">{short(PROGRAM_ID, 4)}</span>
+              <Icon name="arrowUpRight" size={12} />
             </a>
           </div>
+          <nav className="fo-col" aria-label="Product">
+            <span className="label">Product</span>
+            <Link to="/markets">Markets</Link>
+            <Link to="/blinks">Blinks</Link>
+            <Link to="/portfolio">Portfolio</Link>
+            <Link to="/creators">Creators</Link>
+          </nav>
+          <nav className="fo-col" aria-label="Trust">
+            <span className="label">Trust</span>
+            <Link to="/verify">Verify a reserve</Link>
+            <Link to="/leaderboard">Leaderboard</Link>
+            <Link to="/how">How it works</Link>
+          </nav>
+          <div className="fo-col">
+            <span className="label">Boundary</span>
+            <span>Devnet only</span>
+            <span>Not regulated insurance</span>
+            <span>No guaranteed returns</span>
+          </div>
+        </div>
+
+        <div className="fo-bar">
+          <span>© 2026 Covenant · Proposal V4 · Solana · Anchor · Pyth</span>
+          <span className="fo-bar-r">
+            <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">
+              Charts by TradingView
+            </a>
+            <button type="button" onClick={top}>
+              Back to top ↑
+            </button>
+          </span>
         </div>
       </div>
     </footer>
@@ -430,10 +535,30 @@ export function Layout() {
     restoreWallet()
   }, [])
   const [role, setRole] = useState<Role>('trader')
-  const { pathname } = useLocation()
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
+  const { pathname, hash } = useLocation()
+  // every visit starts at the top: before paint, instantly (the page's smooth
+  // scrolling would otherwise animate up from the old position), and with the
+  // browser's own restore turned off so reloads and back/forward don't jump.
+  // A link to a section (#devnet-positions) still lands on that section.
+  useLayoutEffect(() => {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+    ScrollTrigger.clearScrollMemory('manual')
+  }, [])
+  useLayoutEffect(() => {
+    const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null
+    if (target) target.scrollIntoView({ behavior: 'instant' as ScrollBehavior })
+    else window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior })
+  }, [pathname, hash])
+  // short fade on every route change; per-element reveals take over from there
+  useGSAP(
+    () => {
+      const main = document.querySelector('#root > main')
+      if (!main || reducedMotion()) return
+      gsap.fromTo(main, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, ease: 'power2.out', clearProps: 'opacity,visibility' })
+      ScrollTrigger.refresh()
+    },
+    { dependencies: [pathname] },
+  )
   return (
     <RoleContext.Provider value={{ role, setRole }}>
       <Ticker />

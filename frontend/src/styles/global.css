@@ -1,32 +1,45 @@
 /* Covenant design system.
    References: yosuku.xyz (editorial black, column grid, corner frames, dial, serif italic)
    and prdt.finance (giant mono countdown, square grid, live dot, entry/settlement bar).
-   Monochrome first; brass "seal" only marks the funded reserve. */
+   Monochrome first; brass "seal" only marks the funded reserve. Surfaces are warm
+   near-blacks keyed to the cream ink; green and red each have a single ramp. */
 
 :root {
-  --bg: #000;
-  --bg-2: #080808;
-  --bg-3: #0f0f0f;
+  /* surfaces: warm near-blacks that share the cream ink's undertone, so cards,
+     lines and type read as one material instead of grey boxes under warm text */
+  --bg: #090807;
+  --bg-2: #0d0c0b;
+  --bg-3: #131210;
   --paper: #f4eee3;
   --ink: #f4eee3;
   --ink-2: #c9c2b5;
   --ink-3: #8f887c;
   --ink-4: #5e594f;
   --line: rgba(244, 238, 227, 0.08);
-  --line-2: rgba(244, 238, 227, 0.14);
-  --line-3: rgba(244, 238, 227, 0.26);
+  --line-2: rgba(244, 238, 227, 0.13);
+  --line-3: rgba(244, 238, 227, 0.24);
 
+  /* brass: the only warm accent, reserved for the funded reserve */
   --seal: #d4a253;
   --seal-hi: #ecc47e;
   --seal-lo: #9c7432;
   --seal-wash: rgba(212, 162, 83, 0.09);
   --seal-line: rgba(212, 162, 83, 0.35);
 
+  /* yes / no: one ramp each (hi for highlights, lo for pressed and fills) */
   --ok: #3ddc97;
+  --ok-hi: #6ff0b8;
+  --ok-lo: #22b27a;
   --ok-wash: rgba(61, 220, 151, 0.1);
-  --late: #ff6b5a;
-  --late-wash: rgba(255, 107, 90, 0.1);
+  --late: #ff5a73;
+  --late-hi: #ff8396;
+  --late-lo: #e23e5a;
+  --late-wash: rgba(255, 90, 115, 0.1);
   --warn: #fbbf5a;
+
+  /* depth: a lit top edge and a soft drop, shared by every raised surface */
+  --edge: inset 0 1px 0 rgba(244, 238, 227, 0.06);
+  --lift: 0 1px 0 rgba(244, 238, 227, 0.04) inset, 0 18px 50px -24px rgba(0, 0, 0, 0.8);
 
   --display: 'Funnel Display', system-ui, sans-serif;
   --sans: 'Funnel Sans', system-ui, sans-serif;
@@ -73,9 +86,7 @@ body::before {
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  /* yosuku-style vertical column rules */
-  background-image: linear-gradient(90deg, rgba(244, 238, 227, 0.035) 1px, transparent 1px);
-  background-size: calc(100% / 12) 100%;
+  /* background column rules removed: plain ground */
 }
 
 #root {
@@ -268,8 +279,8 @@ h4 {
 }
 
 .btn-primary:hover {
-  background: #fff;
-  border-color: #fff;
+  background: var(--paper);
+  border-color: var(--paper);
 }
 
 .btn-seal {
@@ -284,7 +295,7 @@ h4 {
 }
 
 .btn-danger {
-  border-color: rgba(255, 107, 90, 0.4);
+  border-color: rgba(255, 90, 115, 0.4);
   color: var(--late);
 }
 
@@ -336,7 +347,7 @@ h4 {
 
 .tag.seal { color: var(--seal); border-color: var(--seal-line); background: var(--seal-wash); }
 .tag.ok { color: var(--ok); border-color: rgba(61, 220, 151, 0.35); background: var(--ok-wash); }
-.tag.late { color: var(--late); border-color: rgba(255, 107, 90, 0.35); background: var(--late-wash); }
+.tag.late { color: var(--late); border-color: rgba(255, 90, 115, 0.35); background: var(--late-wash); }
 .tag.warn { color: var(--warn); border-color: rgba(251, 191, 90, 0.35); }
 
 .tag.live .dot {
@@ -403,27 +414,22 @@ h4 {
 }
 
 /* ---------- reveal motion ---------- */
+/* GSAP (useReveal) drives the motion; CSS only holds the hidden start state
+   and the settled end state, so nothing flashes before JS runs. */
 .reveal {
   opacity: 0;
-  transform: translateY(18px);
-  transition:
-    opacity 0.9s var(--ease),
-    transform 0.9s var(--ease);
+  visibility: hidden;
 }
 
 .reveal.in {
   opacity: 1;
-  transform: none;
+  visibility: visible;
 }
 
-.d1 { transition-delay: 0.08s; }
-.d2 { transition-delay: 0.16s; }
-.d3 { transition-delay: 0.24s; }
-.d4 { transition-delay: 0.32s; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .reveal { opacity: 1; transform: none; transition: none; }
+  .reveal { opacity: 1; visibility: visible; }
   *,
   *::before,
   *::after {
@@ -499,7 +505,7 @@ h4 {
   gap: 16px;
   padding: 0 16px;
   border-bottom: 1px solid var(--line);
-  background: #0a0a0a;
+  background: #0c0b09;
   font-size: 12.5px;
   color: var(--ink-2);
 }
@@ -577,4 +583,183 @@ h4 {
 
 .tk-fact b.seal-text {
   color: var(--seal);
+}
+
+/* hero headline: each line rises out of its own mask */
+.ln {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.ln > span {
+  display: block;
+}
+
+/* ---------- finish ---------- */
+body {
+  text-rendering: optimizeLegibility;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'kern', 'liga';
+}
+.num,
+.mono {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+::selection {
+  background: rgba(212, 162, 83, 0.35);
+  color: var(--ink);
+}
+
+/* ---------- premium layer ----------
+   One set of behaviours for the whole UI: balanced type, a header that firms up
+   on scroll, a single lift for clickable cards, calm rows, precise focus and
+   form states, quiet scrollbars. No new decoration. */
+
+/* type */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  font-kerning: normal;
+}
+p,
+li,
+dd,
+figcaption {
+  text-wrap: pretty;
+}
+h1 {
+  letter-spacing: -0.035em;
+}
+
+/* header */
+.nav {
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+.nav.is-scrolled {
+  background: rgba(9, 8, 7, 0.86);
+  border-bottom-color: var(--line-2);
+  box-shadow: 0 12px 32px -24px rgba(0, 0, 0, 0.9);
+}
+
+/* clickable cards: one lift, everywhere */
+.mc,
+.mcard,
+.crc,
+.dv-card,
+.hx-card {
+  transition:
+    border-color 0.25s ease,
+    transform 0.4s var(--ease),
+    box-shadow 0.4s var(--ease);
+}
+.mc:hover,
+.mcard:hover,
+.crc:hover,
+.dv-card:hover,
+.hx-card:hover {
+  border-color: var(--line-3);
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(244, 238, 227, 0.06),
+    0 30px 60px -32px rgba(0, 0, 0, 0.95);
+}
+
+/* clickable rows: tint, no movement */
+.pf-row,
+.cr-row,
+.wt-row,
+.dvp-list a {
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.pf-row:hover,
+.cr-row:hover,
+.wt-row:hover {
+  background-color: rgba(244, 238, 227, 0.025);
+}
+
+/* links: underline draws in */
+.link {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition:
+    background-size 0.35s var(--ease),
+    color 0.2s ease;
+}
+.link:hover {
+  background-size: 100% 1px;
+}
+
+/* buttons: consistent timing, honest disabled state */
+.btn {
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.15s var(--ease),
+    box-shadow 0.2s ease;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* focus + fields */
+:focus-visible {
+  outline: 1.5px solid var(--seal);
+  outline-offset: 3px;
+}
+input,
+textarea,
+select {
+  caret-color: var(--seal);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  border-color: var(--seal-line);
+  box-shadow: 0 0 0 3px rgba(212, 162, 83, 0.14);
+}
+::placeholder {
+  color: var(--ink-4);
+  opacity: 1;
+}
+
+/* scrollbars */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #2b2824 transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #2b2824;
+  border: 3px solid var(--bg);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a3631;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc:hover,
+  .mcard:hover,
+  .crc:hover,
+  .dv-card:hover,
+  .hx-card:hover {
+    transform: none;
+  }
 }

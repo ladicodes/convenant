@@ -4,10 +4,11 @@
  */
 import { AnchorProvider, Program } from '@anchor-lang/core'
 import { Connection, Keypair, PublicKey, Transaction, type TransactionInstruction } from '@solana/web3.js'
-import { idl, marketPhase, type Covenant, type MarketPhase } from './covenant-sdk/index'
+import { idl, marketAddresses, marketPhase, type Covenant, type MarketPhase } from './covenant-sdk/index'
 import {
   buildAcquireSetsIx,
   buildClaimBenefitIx,
+  buildCreateMarketIx,
   buildExpireIx,
   buildRecoverExcessReserveIx,
   buildRedeemIx,
@@ -15,7 +16,7 @@ import {
   decodeCovenantError,
   type MarketRef,
 } from './covenant-sdk/builders'
-import { RPC_URL } from './chain'
+import { RPC_URL, TEST_MINT } from './chain'
 import { getProvider } from './wallet'
 
 export const conn = new Connection(RPC_URL, 'confirmed')
@@ -153,6 +154,30 @@ export async function loadPosition(market: string, owner: string): Promise<Chain
   }
 }
 
+/** Every position this owner holds, one RPC call for all markets. */
+export async function loadPositions(markets: string[], owner: string): Promise<Map<string, ChainPosition>> {
+  const who = new PublicKey(owner)
+  const pdas = markets.map(
+    (m) =>
+      PublicKey.findProgramAddressSync([Buffer.from('position'), new PublicKey(m).toBuffer(), who.toBuffer()], program.programId)[0],
+  )
+  const all = await program.account.position.fetchMultiple(pdas)
+  const out = new Map<string, ChainPosition>()
+  all.forEach((p, i) => {
+    if (!p) return
+    out.set(markets[i], {
+      yes: big(p.yesUnits),
+      no: big(p.noUnits),
+      deposited: big(p.collateralDeposited),
+      redeemed: p.collateralRedeemed,
+      redeemedAmount: big(p.redeemedAmount),
+      claimed: p.compensationClaimed,
+      compensation: big(p.compensationAmount),
+    })
+  })
+  return out
+}
+
 export async function tokenBalance(account: string): Promise<bigint> {
   try {
     const b = await conn.getTokenAccountBalance(new PublicKey(account))
@@ -188,6 +213,17 @@ export async function send(action: Action, m: ChainMarket, owner: string, quanti
     else if (action === 'claim') ix = await buildClaimBenefitIx(program, m.ref, who)
     else if (action === 'release') ix = await buildReleaseReserveIx(program, m.ref, who)
     else ix = await buildRecoverExcessReserveIx(program, m.ref)
+    return await submit(IX_NAME[action], ix, who, at)
+  } catch (e) {
+    return failed(IX_NAME[action], e, at)
+  }
+}
+
+/** Signs one instruction with the connected wallet, sends it and waits for confirmation. */
+async function submit(name: string, ix: TransactionInstruction, who: PublicKey, at: number): Promise<ChainTx> {
+  const w = getProvider()
+  if (!w) return { ix: name, ok: false, error: 'Connect a wallet first.', at }
+  try {
     const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash()
     const tx = new Transaction({ feePayer: who, blockhash, lastValidBlockHeight }).add(ix)
     const signed = await w.signTransaction(tx)
@@ -196,13 +232,66 @@ export async function send(action: Action, m: ChainMarket, owner: string, quanti
     if (res.value.err) {
       const logs = (await conn.getTransaction(sig, { maxSupportedTransactionVersion: 0 }))?.meta?.logMessages ?? []
       const d = decodeCovenantError({ logs })
-      return { ix: IX_NAME[action], ok: false, sig, error: d.message ? `${d.name}: ${d.message}` : d.name, at }
+      return { ix: name, ok: false, sig, error: d.message ? `${d.name}: ${d.message}` : d.name, at }
     }
-    return { ix: IX_NAME[action], ok: true, sig, at }
+    return { ix: name, ok: true, sig, at }
   } catch (e) {
-    const msg = (e as Error)?.message ?? ''
-    if (/reject|denied|cancel/i.test(msg)) return { ix: IX_NAME[action], ok: false, error: 'You declined in the wallet.', at }
-    const d = decodeCovenantError(e)
-    return { ix: IX_NAME[action], ok: false, error: d.message ? `${d.name}: ${d.message}` : d.name === 'Unknown' ? msg : d.name, at }
+    return failed(name, e, at)
+  }
+}
+
+function failed(name: string, e: unknown, at: number): ChainTx {
+  const msg = (e as Error)?.message ?? ''
+  if (/reject|denied|cancel/i.test(msg)) return { ix: name, ok: false, error: 'You declined in the wallet.', at }
+  const d = decodeCovenantError(e)
+  return { ix: name, ok: false, error: d.message ? `${d.name}: ${d.message}` : d.name === 'Unknown' ? msg : d.name, at }
+}
+
+export const FEED_IDS: Record<'SOL' | 'BTC' | 'ETH', string> = Object.fromEntries(
+  Object.entries(FEEDS).map(([id, a]) => [a, id]),
+) as Record<'SOL' | 'BTC' | 'ETH', string>
+
+export type NewMarket = {
+  asset: keyof typeof FEED_IDS
+  strike: number // USD, settles Yes if the price is at or above it
+  deadlineIn: number // seconds from now until results are due
+  costPerSet: bigint
+  maxSets: bigint
+  benefitPerUnit: bigint
+}
+
+/** Creates a market and funds its reserve in one create_market transaction. Timeline matches
+ *  the operator CLI: entry closes, 60 s buffer, 300 s price window, results due 900 s after it opens. */
+export async function createMarket(owner: string, n: NewMarket): Promise<ChainTx & { market?: string }> {
+  const at = Date.now()
+  const creator = new PublicKey(owner)
+  try {
+    const now = BigInt(Math.floor(Date.now() / 1000))
+    const deadline = now + BigInt(Math.max(1200, n.deadlineIn))
+    const observationStart = deadline - 900n
+    const participationCutoff = observationStart - 60n
+    const marketId = now // unique per creator per second
+    const args = {
+      creator,
+      marketId,
+      collateralMint: new PublicKey(TEST_MINT),
+      oracleFeedId: Buffer.from(FEED_IDS[n.asset], 'hex'),
+      thresholdPrice: BigInt(Math.round(n.strike * 1e8)),
+      thresholdExpo: -8,
+      maxConfidenceBps: 100,
+      participationCutoff,
+      observationStart,
+      observationEnd: observationStart + 300n,
+      settlementDeadline: deadline,
+      costPerSet: n.costPerSet,
+      maxSets: n.maxSets,
+      benefitPerUnit: n.benefitPerUnit,
+    }
+    const ix = await buildCreateMarketIx(program, args)
+    const tx = await submit('create_market', ix, creator, at)
+    const market = marketAddresses(creator, marketId, program.programId).market.toBase58()
+    return tx.ok ? { ...tx, market } : tx
+  } catch (e) {
+    return failed('create_market', e, at)
   }
 }

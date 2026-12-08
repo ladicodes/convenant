@@ -183,7 +183,7 @@ export function Blinks() {
       </div>
 
       {tapped && gate === 'open' && (
-        <section id="bl-open" className="mk-wrap bl-open">
+        <section id="bl-open" className="bl-open">
           <Classic id={m.id} side={side} setSide={setSide} />
         </section>
       )}

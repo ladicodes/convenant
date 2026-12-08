@@ -185,7 +185,7 @@ export function Leaderboard() {
               <b>Reserve health</b>
               <span className="muted">live from the program</span>
             </div>
-            <dl>
+            <dl className="tiles">
               <div>
                 <dt>Locked in reserves</dt>
                 <dd className="num seal-text">{fmt(locked)}</dd>

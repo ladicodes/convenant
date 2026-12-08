@@ -1,14 +1,19 @@
-import { useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { short, useClient, useWallet, relTime } from '../lib/store'
 import { fmt, UNIT } from '../lib/units'
 import { useNow } from '../components/ui'
 import { Mark } from '../components/CreatorRow'
 import { Icon } from '../components/Icon'
+import { useCellsIn } from '../lib/motion'
+
+const DevnetPositions = lazy(() => import('../devnet/DevnetPositions'))
 
 type Range = 'today' | '7d' | 'all'
 
 export function Portfolio() {
+  const cellBox = useRef<HTMLDivElement>(null)
+  useCellsIn(cellBox, 'i')
   const c = useClient()
   const now = useNow()
   const { address, role, setRole } = useWallet()
@@ -107,9 +112,9 @@ export function Portfolio() {
                     <span>Claim {fmt(claimable)}</span>
                   </Link>
                 ) : (
-                  <button className="ft-side pf-act" disabled title="Withdrawals arrive with the devnet program">
-                    <span>Withdraw</span>
-                  </button>
+                  <a href="#devnet-positions" className="ft-side pf-act">
+                    <span>Devnet positions</span>
+                  </a>
                 )}
               </div>
             </section>
@@ -162,7 +167,7 @@ export function Portfolio() {
                 <b>Your record</b>
                 <span className="muted">all time</span>
               </div>
-              <dl className="pf-rec">
+              <dl className="pf-rec tiles">
                 <div>
                   <dt>Positions</dt>
                   <dd className="num">{rows.length}</dd>
@@ -182,7 +187,7 @@ export function Portfolio() {
               <div className="pf-cover-art">
                 <span className="label">Covered if late</span>
                 <span className="num seal-text">{fmt(coverIfLate)}</span>
-                <div className="pf-cells" aria-hidden>
+                <div className="pf-cells" aria-hidden ref={cellBox}>
                   {Array.from({ length: 40 }, (_, i) => (
                     <i key={i} className={i < Math.min(40, Number(coverIfLate / (UNIT / 10n))) ? 'on' : ''} />
                   ))}
@@ -194,6 +199,9 @@ export function Portfolio() {
             </section>
           </div>
         </div>
+        <Suspense fallback={null}>
+          <DevnetPositions />
+        </Suspense>
       </div>
     </main>
   )

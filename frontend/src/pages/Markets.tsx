@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { useClient } from '../lib/store'
@@ -6,6 +6,7 @@ import { MarketCard } from '../components/MarketCard'
 import { Featured } from '../components/Featured'
 import { CreatorRow } from '../components/CreatorRow'
 import { useNow, useReveal } from '../components/ui'
+import { Flip, gsap, reducedMotion } from '../lib/motion'
 
 const DevnetMarkets = lazy(() => import('../devnet/DevnetMarkets'))
 
@@ -17,7 +18,9 @@ export function Markets() {
   const now = useNow()
   const [params, setParams] = useSearchParams()
   const f: F = (FILTERS as readonly string[]).includes(params.get('f') ?? '') ? (params.get('f') as F) : 'All'
+  const flipState = useRef<Flip.FlipState | null>(null)
   const setF = (x: F) => {
+    if (!reducedMotion()) flipState.current = Flip.getState('.mk-slot')
     const next = new URLSearchParams(params)
     if (x === 'All') next.delete('f')
     else next.set('f', x)
@@ -26,6 +29,18 @@ export function Markets() {
   const ref = useReveal<HTMLDivElement>()
   const track = useRef<HTMLDivElement>(null)
   const go = (d: number) => track.current?.scrollBy({ left: d * track.current.clientWidth * 0.8, behavior: 'smooth' })
+  useLayoutEffect(() => {
+    const st = flipState.current
+    if (!st) return
+    flipState.current = null
+    Flip.from(st, {
+      targets: '.mk-slot',
+      duration: 0.6,
+      ease: 'expo.out',
+      stagger: 0.03,
+      onEnter: (els) => gsap.fromTo(els, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.04 }),
+    })
+  }, [f])
   const list = c.markets().filter((m) =>
     f === 'All'
       ? true
@@ -67,7 +82,7 @@ export function Markets() {
         </div>
         <div className="crow-track mk-row" ref={track}>
           {list.map((m) => (
-            <div key={m.id} className="mk-slot">
+            <div key={m.id} className="mk-slot" data-flip-id={m.id}>
               <MarketCard m={m} now={now} />
             </div>
           ))}

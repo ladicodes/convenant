@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { clock, relTime, useClient, useWallet } from '../lib/store'
 import { WALLETS } from '../lib/sim'
 import { fmt, toBase } from '../lib/units'
 import { GuaranteeTag, useNow } from '../components/ui'
 import { Icon } from '../components/Icon'
+import { useCellsIn } from '../lib/motion'
 import { BlinkMaker } from '../components/BlinkMaker'
+
+const CreateOnDevnet = lazy(() => import('../devnet/CreateOnDevnet'))
 
 const DEADLINES = [
   { k: '1h', s: 3600 },
@@ -17,6 +20,8 @@ const RATES = ['0.05', '0.10', '0.25', '0.50']
 const SETS = ['50', '100', '250', '500']
 
 export function Creators() {
+  const cellBox = useRef<HTMLDivElement>(null)
+  useCellsIn(cellBox, 'i')
   const c = useClient()
   const now = useNow()
   const { role, setRole } = useWallet()
@@ -135,7 +140,7 @@ export function Creators() {
             <span className="mono muted cr-eq">
               {err ? `Rejected · ${err}` : `${cap} eligible units × ${fmt(rateBase)}`}
             </span>
-            <div className="cr-cells" aria-hidden>
+            <div className="cr-cells" aria-hidden ref={cellBox}>
               {Array.from({ length: cells }, (_, i) => (
                 <i key={i} />
               ))}
@@ -155,9 +160,9 @@ export function Creators() {
                 </span>
               </li>
             </ul>
-            <button className="ft-sc-btn cr-fund" disabled title="Available once the program is on devnet">
-              Fund reserve · devnet soon
-            </button>
+            <Suspense fallback={<span className="sk" style={{ height: 48, borderRadius: 999 }} />}>
+              <CreateOnDevnet sets={err ? 0n : BigInt(sets)} rate={err ? 0n : rateBase} deadlineIn={DEADLINES[dl].s} />
+            </Suspense>
           </section>
 
           {/* -------- trader preview -------- */}
@@ -241,7 +246,7 @@ export function Creators() {
                 Leaderboard
               </Link>
             </div>
-            <dl className="pf-rec">
+            <dl className="pf-rec tiles">
               <div>
                 <dt>Reserves posted</dt>
                 <dd className="num">{mine.length}</dd>
