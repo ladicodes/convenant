@@ -14,6 +14,14 @@ export const CLUSTER = 'devnet'
 /** Public devnet RPC rate-limits heavily; set VITE_RPC_URL (e.g. a Helius/Triton devnet URL) for real traffic. */
 export const RPC_URL: string = import.meta.env.VITE_RPC_URL || 'https://api.devnet.solana.com'
 
+/** Plain-language text for RPC failures; the public devnet RPC answers bursts with raw 429 JSON. */
+export const rpcMessage = (msg: string) =>
+  /429|Too Many|rate limit/i.test(msg)
+    ? 'The public devnet RPC is rate-limiting requests. Wait a few seconds and try again.'
+    : /fetch failed|Failed to fetch|NetworkError/i.test(msg)
+      ? 'Could not connect to the devnet RPC. Check your connection and try again.'
+      : msg
+
 export const explorer = (address: string, kind: 'address' | 'tx' = 'address') =>
   `https://explorer.solana.com/${kind}/${address}?cluster=${CLUSTER}`
 
@@ -61,7 +69,7 @@ export function useDevnet(): DevnetStatus {
         if (alive)
           setS({ state: 'ok', executable: !!prog.value?.executable, accounts: owned.length, bySize, supply, slot: prog.context.slot })
       } catch (e) {
-        if (alive) setS({ state: 'error', message: (e as Error).message })
+        if (alive) setS({ state: 'error', message: rpcMessage((e as Error).message) })
       }
     })()
     return () => {

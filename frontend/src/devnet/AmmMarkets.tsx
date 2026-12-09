@@ -4,8 +4,9 @@ import { PM_AMM_PROGRAM_ID, PROGRAM_ID, explorer } from '../lib/chain'
 import { useDevWallet } from '../lib/wallet'
 import { fmtTest } from '../lib/wallet'
 import { useAmmMarkets, useNow } from './ammHooks'
-import { ammPhaseLabel } from './AmmMarket'
+import { ammPhaseLabel, marketName } from './AmmMarket'
 
+const rank = (m: { phase: string; status: string }) => (m.phase === 'open' ? 0 : m.status === 'open' ? 1 : 2)
 const cents = (p: number | null) => (p === null ? '—' : `${Math.round(p * 100)}¢`)
 
 /** Markets section: every pm-AMM market Covenant has created and backs on devnet. */
@@ -41,9 +42,16 @@ export default function AmmMarkets() {
           No pm-AMM markets yet. <Link to="/creators">Create the first one</Link>.
         </p>
       )}
+      {s.state === 'ok' && s.markets.length > 0 && !s.markets.some((m) => m.phase === 'open') && (
+        <p className="dv-empty muted">
+          No pm-AMM market is trading right now. <Link to="/creators">Open one</Link>: it takes one wallet approval, and the markets below show
+          how earlier ones settled.
+        </p>
+      )}
       {s.state === 'ok' && s.markets.length > 0 && (
         <div className="dv-grid">
-          {s.markets.map((m) => {
+          {/* trading first, then awaiting a result, then finished; newest first within each */}
+          {[...s.markets].sort((a, b) => rank(a) - rank(b)).map((m) => {
             const ph = ammPhaseLabel(m, now)
             return (
               <Link key={m.address} to={`/amm/${m.address}`} className="dv-card">
@@ -52,7 +60,7 @@ export default function AmmMarkets() {
                   <span className="mono muted">{short(m.address, 4)}</span>
                   <span className={`dv-ph ${ph.tone}`}>{ph.text}</span>
                 </span>
-                <b className="dv-q">{m.name}</b>
+                <b className="dv-q">{marketName(m.name)}</b>
                 <span className="muted dv-when">
                   {m.phase === 'open'
                     ? `Trading closes in ${clock(m.cutoff - now)}`

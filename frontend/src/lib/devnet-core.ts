@@ -18,7 +18,7 @@ import {
   decodeCovenantError,
   type MarketRef,
 } from './covenant-sdk/builders'
-import { RPC_URL, TEST_MINT } from './chain'
+import { RPC_URL, rpcMessage, TEST_MINT } from './chain'
 import { getProvider } from './wallet'
 
 export const conn = new Connection(RPC_URL, 'confirmed')
@@ -262,7 +262,7 @@ export async function finalizeMarket(m: ChainMarket, owner: string): Promise<Cha
   try {
     const r = await fetch(`/api/pyth-update?feed=${m.feed}&t=${m.observationStart}`)
     const u = (await r.json()) as { binary?: string[]; publishTime?: number; prevPublishTime?: number; error?: string }
-    if (!r.ok || !u.binary) return { ix: name, ok: false, error: u.error ?? `Price service answered ${r.status}.`, at }
+    if (!r.ok || !u.binary) return { ix: name, ok: false, error: rpcMessage(u.error ?? `Price service answered ${r.status}.`), at }
     if (u.publishTime == null || u.publishTime < m.observationStart)
       return { ix: name, ok: false, error: 'Pyth has no price for the observation window yet. Try again in a few seconds.', at }
     if (u.publishTime > m.observationEnd)
@@ -309,8 +309,9 @@ export async function finalizeMarket(m: ChainMarket, owner: string): Promise<Cha
 function failed(name: string, e: unknown, at: number): ChainTx {
   const msg = (e as Error)?.message ?? ''
   if (/reject|denied|cancel/i.test(msg)) return { ix: name, ok: false, error: 'You declined in the wallet.', at }
+  if (rpcMessage(msg) !== msg) return { ix: name, ok: false, error: rpcMessage(msg), at }
   const d = decodeCovenantError(e)
-  return { ix: name, ok: false, error: d.message ? `${d.name}: ${d.message}` : d.name === 'Unknown' ? msg : d.name, at }
+  return { ix: name, ok: false, error: d.message ? `${d.name}: ${d.message}` : d.name === 'Unknown' ? rpcMessage(msg) : d.name, at }
 }
 
 export const FEED_IDS: Record<'SOL' | 'BTC' | 'ETH', string> = Object.fromEntries(

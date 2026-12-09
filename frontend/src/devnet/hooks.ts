@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { loadMarkets, loadPosition, type ChainMarket, type ChainPosition } from '../lib/devnet-core'
 import { balances } from '../lib/wallet'
+import { rpcMessage } from '../lib/chain'
 
 type Load<T> = { state: 'loading' } | { state: 'error'; message: string } | ({ state: 'ok' } & T)
 
@@ -21,7 +22,7 @@ export function useChainMarkets(tick = 0): Load<{ now: number; markets: ChainMar
         .then((r) => alive && setS({ state: 'ok', ...r }))
         .catch((e) => {
           cache = null
-          if (alive) setS((p) => (p.state === 'ok' ? p : { state: 'error', message: (e as Error).message }))
+          if (alive) setS((p) => (p.state === 'ok' ? p : { state: 'error', message: rpcMessage((e as Error).message) }))
         })
     run(tick > 0)
     const t = window.setInterval(() => run(true), 20000)

@@ -46,6 +46,11 @@ interface State {
 function seed(): State {
   const t = Math.floor(Date.now() / 1000)
   const H = 3600
+  /** "Dec 9, 18:00 UTC" for a deadline, on the hour, so demo questions never show a stale date. */
+  const at = (ts: number) => {
+    const d = new Date(Math.floor(ts / H) * H * 1000)
+    return `${d.toLocaleString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}, ${d.toUTCString().slice(17, 22)} UTC`
+  }
   const g = (id: string, sets: bigint, issued: bigint, status: 'ACTIVE' | 'RELEASED' | 'TRIGGERED' = 'ACTIVE') => {
     const cap = sets * 2n
     return {
@@ -78,20 +83,20 @@ function seed(): State {
 
   const markets: Market[] = [
     base('sol-240', {
-      question: 'SOL closes above $240.00 on Dec 8, 18:00 UTC?',
+      question: `SOL closes above $240.00 on ${at(t + 7 * H)}?`,
       strike: '$240.00',
       cutoff: t + 3 * H,
       deadline: t + 7 * H,
     }),
     base('sol-240-c', {
-      question: 'SOL closes above $240.00 on Dec 8, 18:00 UTC?',
+      question: `SOL closes above $240.00 on ${at(t + 7 * H)}?`,
       strike: '$240.00',
       cutoff: t + 3 * H,
       deadline: t + 7 * H,
       guarantee: g('sol-240-c', 100n, 64n),
     }),
     base('btc-110k', {
-      question: 'BTC trades above $110,000 at Dec 9, 00:00 UTC?',
+      question: `BTC trades above $110,000 at ${at(t + 14 * H)}?`,
       feed: FEED_BTC,
       strike: '$110,000',
       completeSets: 250n,
@@ -100,7 +105,7 @@ function seed(): State {
       guarantee: g('btc-110k', 250n, 120n),
     }),
     base('sol-expired', {
-      question: 'SOL closes above $230.00 on Dec 7, 12:00 UTC?',
+      question: `SOL closes above $230.00 on ${at(t - 2 * H)}?`,
       strike: '$230.00',
       cutoff: t - 8 * H,
       deadline: t - 2 * H,
@@ -108,7 +113,7 @@ function seed(): State {
       guarantee: g('sol-expired', 100n, 200n),
     }),
     base('btc-timely', {
-      question: 'BTC trades above $105,000 at Dec 7, 09:00 UTC?',
+      question: `BTC trades above $105,000 at ${at(t - 3 * H)}?`,
       feed: FEED_BTC,
       strike: '$105,000',
       cutoff: t - 10 * H,

@@ -5,6 +5,7 @@ import { conn } from '../lib/devnet-core'
 import { explorer } from '../lib/chain'
 import { bump, getProvider, useDevWallet } from '../lib/wallet'
 import { useChainMarkets } from './hooks'
+import { useAmmMarkets } from './ammHooks'
 import { Icon } from '../components/Icon'
 
 type ActionMeta = {
@@ -22,20 +23,33 @@ type ActionMeta = {
  */
 export default function DevnetBlinkPost({
   address,
+  kind = 'devnet',
   handle,
   fallback,
 }: {
   address?: string
+  /** `amm` for a pm-AMM market (/amm/…), `devnet` for a complete-set market (/devnet/…). */
+  kind?: 'amm' | 'devnet'
   handle: string
   fallback: ReactNode
 }) {
   const s = useChainMarkets()
+  const a = useAmmMarkets()
   const w = useDevWallet()
-  const market =
-    s.state === 'ok'
-      ? (address && s.markets.find((m) => m.address === address)) ||
-        s.markets.filter((m) => m.phase === 'OPEN').sort((a, b) => a.deadline - b.deadline)[0]
-      : undefined
+  const ready = s.state !== 'loading' && a.state !== 'loading'
+  const amms = a.state === 'ok' ? a.markets : []
+  const sets = s.state === 'ok' ? s.markets : []
+  // a linked market, else the next pm-AMM market still trading, else the next open complete-set market
+  const market: { kind: 'amm' | 'devnet'; address: string } | undefined = !ready
+    ? undefined
+    : address
+      ? { kind, address }
+      : (() => {
+          const amm = amms.filter((m) => m.phase === 'open').sort((x, y) => x.cutoff - y.cutoff)[0]
+          if (amm) return { kind: 'amm' as const, address: amm.address }
+          const set = sets.filter((m) => m.phase === 'OPEN').sort((x, y) => x.deadline - y.deadline)[0]
+          return set ? { kind: 'devnet' as const, address: set.address } : undefined
+        })()
   const [meta, setMeta] = useState<ActionMeta | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [res, setRes] = useState<{ ok: boolean; text: string; sig?: string } | null>(null)
@@ -43,16 +57,16 @@ export default function DevnetBlinkPost({
   useEffect(() => {
     if (!market) return
     let alive = true
-    fetch(`/api/actions/devnet/${market.address}`)
+    fetch(`/api/actions/${market.kind}/${market.address}`)
       .then((r) => r.json())
       .then((d) => alive && setMeta(d as ActionMeta))
       .catch(() => alive && setMeta(null))
     return () => {
       alive = false
     }
-  }, [market?.address]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [market?.address, market?.kind]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (s.state === 'ok' && !market) return <>{fallback}</>
+  if (ready && !market) return <>{fallback}</>
   if (!market || !meta)
     return (
       <div className="bl-post bl-ghost loading" aria-hidden>
@@ -84,8 +98,16 @@ export default function DevnetBlinkPost({
             lastValidBlockHeight: tx.lastValidBlockHeight ?? (await conn.getBlockHeight()) + 150,
           }
         : await conn.getLatestBlockhash()
-      const c = await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed')
-      if (c.value.err) throw new Error('The transaction failed on devnet.')
+      const err = await conn
+        .confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed')
+        .then((c) => c.value.err)
+        // public RPC rate limits can outlast the blockhash: ask for the signature itself before failing
+        .catch(async (e) => {
+          const st = (await conn.getSignatureStatuses([sig], { searchTransactionHistory: true })).value[0]
+          if (st?.confirmationStatus) return st.err
+          throw e
+        })
+      if (err) throw new Error('The transaction failed on devnet.')
       setRes({ ok: true, text: d.message ?? 'Done.', sig })
       bump()
     } catch (e) {
@@ -104,7 +126,7 @@ export default function DevnetBlinkPost({
           <b>@{handle}</b> <span className="muted">· now</span>
         </span>
       </div>
-      <p>{meta.title} Covered if it doesn’t settle on time.</p>
+      <p>{meta.title} {market.kind === 'amm' ? 'Trades on the Predict pm-AMM, covered if it doesn’t settle on time.' : 'Covered if it doesn’t settle on time.'}</p>
       <div className="bl-card">
         <div className="bl-card-top">
           <span className="mono muted">covenant · devnet</span>
@@ -120,7 +142,7 @@ export default function DevnetBlinkPost({
           {meta.links?.actions.map((a) => (
             <button
               key={a.href}
-              className="bl-yes"
+              className={/^No\b/.test(a.label) ? 'bl-no' : 'bl-yes'}
               disabled={meta.disabled || busy !== null}
               onClick={() => tap(a.href, a.label)}
             >
@@ -138,7 +160,7 @@ export default function DevnetBlinkPost({
             )}
           </span>
         )}
-        <Link to={`/devnet/${market.address}`} className="mono muted bl-sub link">
+        <Link to={`/${market.kind}/${market.address}`} className="mono muted bl-sub link">
           Open the market
         </Link>
       </div>

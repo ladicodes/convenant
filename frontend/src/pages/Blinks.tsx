@@ -6,7 +6,7 @@ import { fmt } from '../lib/units'
 import { Classic } from '../components/Classic'
 
 const DevnetBlinkPost = lazy(() => import('../devnet/DevnetBlinkPost'))
-const SITE_RE = /\/devnet\/([1-9A-HJ-NP-Za-km-z]{32,44})/
+const SITE_RE = /\/(devnet|amm)\/([1-9A-HJ-NP-Za-km-z]{32,44})/
 
 const POST_RE = /^https?:\/\/(www\.)?(x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/status\/(\d{5,25})/
 const SAMPLE = 'https://x.com/solcourt/status/1866123456789012345'
@@ -22,7 +22,7 @@ export function Blinks() {
   const m = open[0]
   const [link, setLink] = useState('')
   const [gate, setGate] = useState<'locked' | 'loading' | 'open'>('locked')
-  const [via, setVia] = useState<{ kind: 'link' | 'x'; handle: string; address?: string } | null>(null)
+  const [via, setVia] = useState<{ kind: 'link' | 'x'; handle: string; address?: string; market?: 'amm' | 'devnet' } | null>(null)
   const [err, setErr] = useState('')
   const [side, setSide] = useState<'YES' | 'NO'>('YES')
   const [tapped, setTapped] = useState(false)
@@ -30,7 +30,7 @@ export function Blinks() {
   const g = m.guarantee!
   const asset = m.question.split(' ')[0]
 
-  const load = (v: { kind: 'link' | 'x'; handle: string; address?: string }) => {
+  const load = (v: { kind: 'link' | 'x'; handle: string; address?: string; market?: 'amm' | 'devnet' }) => {
     setErr('')
     setGate('loading')
     window.setTimeout(() => {
@@ -41,10 +41,10 @@ export function Blinks() {
   const fetchPost = (e?: FormEvent) => {
     e?.preventDefault()
     const own = link.trim().match(SITE_RE)
-    if (own) return load({ kind: 'link', handle: 'covenant', address: own[1] })
+    if (own) return load({ kind: 'link', handle: 'covenant', address: own[2], market: own[1] as 'amm' | 'devnet' })
     const hit = link.trim().match(POST_RE)
     if (!hit)
-      return setErr('That isn’t a post link. Paste an x.com/name/status/… link or a Covenant /devnet/… market link.')
+      return setErr('That isn’t a post link. Paste an x.com/name/status/… link or a Covenant /amm/… or /devnet/… market link.')
     load({ kind: 'link', handle: hit[3] })
   }
   const tap = (s: 'YES' | 'NO') => {
@@ -68,7 +68,7 @@ export function Blinks() {
           <span className="bl-tag">Blinks</span>
           <h1>Trade from a post.</h1>
           <p className="muted">
-            Load a post that carries a Covenant Blink. Its buttons buy covered sets on devnet straight from the post, signed by your wallet.
+            Load a post that carries a Covenant Blink. Its buttons buy Yes or No on the pm-AMM on devnet straight from the post, signed by your wallet.
           </p>
 
           <div className="bl-stage">
@@ -95,6 +95,7 @@ export function Blinks() {
               <Suspense fallback={null}>
                 <DevnetBlinkPost
                   address={via!.address}
+                  kind={via!.market}
                   handle={via!.handle}
                   fallback={
                     <div className="bl-post">
@@ -167,7 +168,7 @@ export function Blinks() {
                     id="bl-link"
                     value={link}
                     onChange={(e) => setLink(e.target.value)}
-                    placeholder="x.com/name/status/… or a /devnet/… link"
+                    placeholder="x.com/name/status/… or an /amm/… link"
                     inputMode="url"
                     autoComplete="off"
                     disabled={gate === 'loading'}

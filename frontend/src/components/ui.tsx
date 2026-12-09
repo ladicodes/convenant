@@ -102,7 +102,15 @@ export function MarketTag({ status }: { status: MarketStatus }) {
   )
 }
 
-export function GuaranteeTag({ status }: { status: GuaranteeStatus }) {
+/** `missed`: the deadline passed with no result but nobody has triggered the payout yet. */
+export function GuaranteeTag({ status, missed = false }: { status: GuaranteeStatus; missed?: boolean }) {
+  if (status === 'ACTIVE' && missed)
+    return (
+      <span className="tag late">
+        <span className="dot" />
+        Missed · payout open
+      </span>
+    )
   const cls = status === 'ACTIVE' ? 'seal' : status === 'TRIGGERED' ? 'late' : status === 'RELEASED' ? 'ok' : ''
   return (
     <span className={`tag ${cls}`}>

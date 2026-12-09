@@ -16,6 +16,7 @@ import {
   requiredReserve,
 } from "../sdk";
 import { decodeCovenantError } from "../sdk/builders";
+import * as amm from "../sdk/amm";
 
 const CREATOR = new PublicKey("EmxaQmLrYPdsmLzh1cCJ92muz6DCr5LeZ48ZWqsFU51X");
 const b58 = (o: Record<string, PublicKey>) =>
@@ -194,5 +195,56 @@ describe("sdk: phase and accounting boundaries", () => {
     expect(
       checkObservation(terms, u, 999n - MAX_ORACLE_CLOCK_SKEW_SECS)
     ).to.deep.equal({ ok: false, error: "ObservationInFuture" });
+  });
+});
+
+describe("sdk: pm-AMM liquidity helpers", () => {
+  const signer = new PublicKey("B11E8HYR2hsroAfo6CjW5JubGqeTwuXazvuTPBRgqjgL");
+  const ref = { ammMarketId: 42n, collateralMint: amm.DEVNET_CUSD };
+
+  it("withdraw_liquidity encodes shares as u128 little-endian after the discriminator", () => {
+    const shares = (1n << 64n) + 5n;
+    const ix = amm.pmWithdrawLiquidityIx(ref, {
+      signer,
+      userYes: signer,
+      userNo: signer,
+      sharesToBurn: shares,
+    });
+    expect([...ix.data.subarray(0, 8)]).to.deep.equal([
+      149, 158, 33, 185, 47, 243, 253, 31,
+    ]);
+    expect(ix.data.readBigUInt64LE(8)).to.equal(5n);
+    expect(ix.data.readBigUInt64LE(16)).to.equal(1n);
+    expect(ix.keys).to.have.length(9);
+    expect(
+      ix.keys[5].pubkey.equals(
+        amm.pmLpPositionPda(amm.pmAddresses(42n).market, signer)
+      )
+    ).to.equal(true);
+  });
+
+  it("claim_lp_residuals has no args and a read-only signer", () => {
+    const ix = amm.pmClaimLpResidualsIx(ref, {
+      signer,
+      userYes: signer,
+      userNo: signer,
+    });
+    expect(ix.data).to.have.length(8);
+    expect(ix.keys[0].isSigner).to.equal(true);
+    expect(ix.keys[0].isWritable).to.equal(false);
+  });
+
+  it("pending residuals are (cumulative - checkpoint) x shares in I80F48", () => {
+    const ONE = 1n << 48n;
+    const p = amm.pmPendingResiduals(
+      { cumYesPerShare: 3n * ONE, cumNoPerShare: ONE },
+      {
+        shares: 10n * ONE,
+        yesPerShareCheckpoint: ONE,
+        noPerShareCheckpoint: 2n * ONE,
+      }
+    );
+    expect(p.yes).to.equal(20n);
+    expect(p.no).to.equal(0n);
   });
 });

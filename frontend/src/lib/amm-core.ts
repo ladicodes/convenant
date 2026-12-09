@@ -38,10 +38,15 @@ import {
   parsePmMarket,
   pmAddresses,
   pmClaimWinningsIx,
+  parsePmLpPosition,
+  pmClaimLpResidualsIx,
   pmDepositLiquidityIx,
+  pmLpPositionPda,
+  pmPendingResiduals,
   pmSwapIx,
+  pmWithdrawLiquidityIx,
 } from './covenant-sdk/amm'
-import { COLLATERAL_MINT, TOKEN_DECIMALS } from './chain'
+import { COLLATERAL_MINT, rpcMessage, TOKEN_DECIMALS } from './chain'
 import { conn, FEED_IDS, type ChainTx } from './devnet-core'
 import { getProvider } from './wallet'
 
@@ -96,12 +101,20 @@ export type AmmMarket = {
   outcome: 'undecided' | 'yes' | 'no'
   ammResolved: boolean
   settlementPrice: number | null
-  /** pm-AMM curve price of YES (0..1); null before liquidity. */
+  /** Publish time (unix s) of the Pyth price the market was settled from; null if unsettled. */
+  settledAt: number | null
+  /** pm-AMM curve price of YES (0..1); 1 or 0 once the pm-AMM is resolved; null before liquidity. */
   yesPrice: number | null
   yesMint: string
   noMint: string
+  /** pm-AMM per-share residual accumulators (I80F48 bits), for LP residual math. */
+  cumYesPerShare: bigint
+  cumNoPerShare: bigint
   feeVault: string
   reserveVault: string
+  /** Resolution authority stored on the pm-AMM market, and the Covenant PDA it must equal. */
+  pmAuthority: string | null
+  expectedAuthority: string
 }
 
 function phaseOf(status: AmmMarket['status'], cutoff: number, now: number): AmmPhase {
@@ -143,11 +156,17 @@ function toMarket(publicKey: PublicKey, a: any, pmData: Buffer | null, now: numb
       outcome: key(a.outcome) as AmmMarket['outcome'],
       ammResolved: a.ammResolved,
       settlementPrice: a.settlement.publishTime.toString() !== '0' ? Number(big(a.settlement.price)) * 10 ** a.settlement.expo : null,
-      yesPrice: pm?.yesPrice ?? null,
+      settledAt: a.settlement.publishTime.toString() !== '0' ? Number(big(a.settlement.publishTime)) : null,
+      // A resolved pm-AMM pays 1 per winning token: show that instead of the frozen curve price.
+      yesPrice: a.ammResolved ? (key(a.outcome) === 'yes' ? 1 : 0) : (pm?.yesPrice ?? null),
       yesMint: a.yesMint.toBase58(),
       noMint: a.noMint.toBase58(),
+      cumYesPerShare: pm?.cumYesPerShare ?? 0n,
+      cumNoPerShare: pm?.cumNoPerShare ?? 0n,
       feeVault: c.feeVault.toBase58(),
       reserveVault: a.reserveVault.toBase58(),
+      pmAuthority: pm ? pm.authority.toBase58() : null,
+      expectedAuthority: c.authority.toBase58(),
     }
     return m
 }
@@ -187,6 +206,14 @@ export type AmmHolding = {
   tokensWithdrawn: boolean
   hasPosition: boolean
   collateral: bigint
+  /** pm-AMM LP shares (raw I80F48 bits) and the cUSD deposited for them; 0 if not an LP. */
+  lpShares: bigint
+  lpDeposited: bigint
+  /** YES + NO residuals the LP can claim now. */
+  lpPending: bigint
+  /** The same residuals by side, for showing what a resolved pool claim pays. */
+  lpPendingYes: bigint
+  lpPendingNo: bigint
 }
 
 /** Retries public-RPC rate limits (429) with backoff before giving up. */
@@ -211,11 +238,18 @@ const tokenAmount = async (k: PublicKey) => (await tokenAmounts([k]))[0]
 export async function loadHolding(m: AmmMarket, owner: string): Promise<AmmHolding> {
   const who = new PublicKey(owner)
   const pos = ammPositionPda(new PublicKey(m.cover), who, program.programId)
-  const keys = [ata(new PublicKey(m.yesMint), who), ata(new PublicKey(m.noMint), who), ata(MINT, who), pos]
+  const keys = [ata(new PublicKey(m.yesMint), who), ata(new PublicKey(m.noMint), who), ata(MINT, who), pos, pmLpPositionPda(new PublicKey(m.address), who)]
   const infos = await withRetry(() => conn.getMultipleAccountsInfo(keys, 'confirmed'))
   const amt = (i: number) => (infos[i] && infos[i]!.data.length >= 72 ? Buffer.from(infos[i]!.data).readBigUInt64LE(64) : 0n)
   const p = infos[3] ? program.coder.accounts.decode('ammPosition', infos[3].data) : null
+  const lp = infos[4] ? parsePmLpPosition(Buffer.from(infos[4].data)) : null
+  const res = lp ? pmPendingResiduals(m, lp) : { yes: 0n, no: 0n }
   return {
+    lpShares: lp?.shares ?? 0n,
+    lpDeposited: lp?.collateralDeposited ?? 0n,
+    lpPending: res.yes + res.no,
+    lpPendingYes: res.yes,
+    lpPendingNo: res.no,
     walletYes: amt(0),
     walletNo: amt(1),
     collateral: amt(2),
@@ -249,8 +283,28 @@ const ref = (m: AmmMarket) => ({ ammMarketId: m.ammMarketId, collateralMint: MIN
 function failed(name: string, e: unknown, at: number): ChainTx {
   const msg = (e as Error)?.message ?? ''
   if (/reject|denied|cancel/i.test(msg)) return { ix: name, ok: false, error: 'You declined in the wallet.', at }
+  if (rpcMessage(msg) !== msg) return { ix: name, ok: false, error: rpcMessage(msg), at }
   const d = decodeCovenantError(e)
-  return { ix: name, ok: false, error: d.message ? `${d.name}: ${d.message}` : d.name === 'Unknown' ? msg : d.name, at }
+  return { ix: name, ok: false, error: d.message ? `${d.name}: ${d.message}` : d.name === 'Unknown' ? rpcMessage(msg) : d.name, at }
+}
+
+/**
+ * Waits for a signature. Public RPCs rate-limit (429) the confirmation polling, so the blockhash can
+ * expire before we see the result even though the transaction landed: on any confirmation error,
+ * look the signature up directly before calling it failed.
+ */
+async function confirm(sig: string, blockhash: string, lastValidBlockHeight: number): Promise<{ err: unknown }> {
+  try {
+    const res = await withRetry(() => conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed'))
+    return { err: res.value.err }
+  } catch (e) {
+    for (let i = 0; i < 6; i++) {
+      const st = (await withRetry(() => conn.getSignatureStatuses([sig], { searchTransactionHistory: true })).catch(() => null))?.value[0]
+      if (st && (st.confirmationStatus === 'confirmed' || st.confirmationStatus === 'finalized')) return { err: st.err }
+      await new Promise((r) => setTimeout(r, 2000))
+    }
+    throw e
+  }
 }
 
 /** Signs a batch of transactions with one wallet approval and sends them in order. */
@@ -259,18 +313,18 @@ async function submit(name: string, batches: TransactionInstruction[][], who: Pu
   const w = getProvider()
   if (!w) return { ix: name, ok: false, error: 'Connect a wallet first.', at }
   try {
-    const { blockhash, lastValidBlockHeight } = await withRetry(() => conn.getLatestBlockhash())
+    const { blockhash, lastValidBlockHeight } = await withRetry(() => conn.getLatestBlockhash(), 7)
     const txs = batches.map((ixs) => new Transaction({ feePayer: who, blockhash, lastValidBlockHeight }).add(...ixs))
     const signed = txs.length > 1 && w.signAllTransactions ? await w.signAllTransactions(txs) : await Promise.all(txs.map((t) => w.signTransaction(t)))
     let sig = ''
     for (const tx of signed) {
       sig = await withRetry(() => conn.sendRawTransaction(tx.serialize()))
-      const res = await withRetry(() => conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed'))
-      if (res.value.err) {
+      const res = await confirm(sig, blockhash, lastValidBlockHeight)
+      if (res.err) {
         const logs = (await withRetry(() => conn.getTransaction(sig, { maxSupportedTransactionVersion: 0 })))?.meta?.logMessages ?? []
         const d = decodeCovenantError({ logs })
         const pm = logs.find((l) => /Error Message:/.test(l))?.split('Error Message:')[1]?.trim()
-        return { ix: name, ok: false, sig, error: d.name !== 'Unknown' ? `${d.name}: ${d.message}` : pm ?? JSON.stringify(res.value.err), at }
+        return { ix: name, ok: false, sig, error: d.name !== 'Unknown' ? `${d.name}: ${d.message}` : pm ?? JSON.stringify(res.err), at }
       }
     }
     return { ix: name, ok: true, sig, at }
@@ -411,7 +465,119 @@ export async function collectFees(m: AmmMarket, owner: string) {
   )
 }
 
+export type AmmTrade = { t: number; side: 'yes' | 'no'; buy: boolean; tokens: number; cusd: number; yesPrice: number; sig: string }
+
+/**
+ * Recent pm-AMM fills for a market, newest last, read from the market account's transactions:
+ * each swap's token-balance changes give side, size and fill price (fee included).
+ */
+// Parsed fills by signature: a confirmed transaction never changes, so each is read once per session.
+const fillCache = new Map<string, AmmTrade | null>()
+
+/**
+ * Recent pm-AMM fills for a market, newest last, read from the market account's transactions:
+ * each swap's token-balance changes give side, size and fill price (fee included). The public
+ * devnet RPC rate-limits batched transaction reads per call, so new transactions are read one at
+ * a time and cached; a read that is still rate-limited is skipped and retried on the next refresh.
+ */
+export async function loadAmmTrades(m: AmmMarket, limit = 20): Promise<AmmTrade[]> {
+  const sigs = await withRetry(() => conn.getSignaturesForAddress(new PublicKey(m.address), { limit }, 'confirmed'))
+  const mint = MINT.toBase58()
+  for (const x of sigs) {
+    if (x.err || fillCache.has(x.signature)) continue
+    let tx
+    try {
+      tx = await withRetry(() => conn.getTransaction(x.signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' }), 3)
+    } catch {
+      continue
+    }
+    fillCache.set(x.signature, parseFill(tx, x.signature, x.blockTime ?? 0, m, mint))
+    await new Promise((r) => setTimeout(r, 150))
+  }
+  return sigs
+    .map((x) => fillCache.get(x.signature))
+    .filter((t): t is AmmTrade => !!t)
+    .sort((x, y) => x.t - y.t)
+}
+
+function parseFill(
+  tx: Awaited<ReturnType<typeof conn.getTransaction>>,
+  sig: string,
+  blockTime: number,
+  m: AmmMarket,
+  mint: string,
+): AmmTrade | null {
+  const meta = tx?.meta
+  if (!tx || !meta || !meta.logMessages?.some((l) => l.includes('Instruction: Swap'))) return null
+  const owner = tx.transaction.message.getAccountKeys().get(0)?.toBase58()
+  const delta = (mt: string) => {
+    const amt = (list: typeof meta.preTokenBalances) =>
+      (list ?? []).filter((b) => b.mint === mt && b.owner === owner).reduce((t, b) => t + Number(b.uiTokenAmount.amount), 0)
+    return (amt(meta.postTokenBalances) - amt(meta.preTokenBalances)) / 1e6
+  }
+  const dy = delta(m.yesMint)
+  const dn = delta(m.noMint)
+  const dc = delta(mint)
+  const side = dy !== 0 ? 'yes' : dn !== 0 ? 'no' : null
+  const tokens = Math.abs(side === 'yes' ? dy : dn)
+  if (!side || !tokens || !dc) return null
+  const px = Math.abs(dc) / tokens
+  return {
+    t: tx.blockTime ?? blockTime,
+    side,
+    buy: dc < 0,
+    tokens,
+    cusd: Math.abs(dc),
+    yesPrice: Math.min(1, Math.max(0, side === 'yes' ? px : 1 - px)),
+    sig,
+  }
+}
+
 export const feeBalance = (m: AmmMarket) => tokenAmount(new PublicKey(m.feeVault))
+
+const lpAccounts = (m: AmmMarket, who: PublicKey) => {
+  const yes = new PublicKey(m.yesMint)
+  const no = new PublicKey(m.noMint)
+  return {
+    create: [yes, no].map((mint) => createAssociatedTokenAccountIdempotentInstruction(who, ata(mint, who), who, mint)),
+    userYes: ata(yes, who),
+    userNo: ata(no, who),
+  }
+}
+
+/**
+ * Takes the creator's pool liquidity out of the pm-AMM: all LP shares become YES + NO in the wallet,
+ * which pay out like any other tokens once the market resolves. Only possible before resolution.
+ */
+export function withdrawLiquidity(m: AmmMarket, owner: string, shares: bigint) {
+  const who = new PublicKey(owner)
+  const a = lpAccounts(m, who)
+  return submit(
+    'withdraw_liquidity',
+    [[CU(), PRIORITY(), ...a.create, pmWithdrawLiquidityIx(ref(m), { signer: who, userYes: a.userYes, userNo: a.userNo, sharesToBurn: shares })]],
+    who,
+  )
+}
+
+/** Claims the LP's YES + NO residuals (released as pm-AMM liquidity decays), then winnings if resolved. */
+export function claimLpResiduals(m: AmmMarket, owner: string) {
+  const who = new PublicKey(owner)
+  const a = lpAccounts(m, who)
+  const ixs = [CU(), PRIORITY(), ...a.create, pmClaimLpResidualsIx(ref(m), { signer: who, userYes: a.userYes, userNo: a.userNo })]
+  if (m.ammResolved) {
+    ixs.push(createAssociatedTokenAccountIdempotentInstruction(who, ata(MINT, who), who, MINT))
+    ixs.push(pmClaimWinningsIx(ref(m), { signer: who, userYes: a.userYes, userNo: a.userNo, userCollateral: ata(MINT, who) }))
+  }
+  return submit('claim_lp_residuals', [ixs], who)
+}
+
+/** What `collect` would do for this holding right now; false means there is nothing to collect. */
+export function hasSomethingToCollect(m: AmmMarket, h: AmmHolding) {
+  const covered = h.coveredYes + h.coveredNo > 0n
+  if (m.status === 'expired' && covered && !h.benefitClaimed) return true
+  if (covered && !h.tokensWithdrawn) return true
+  return m.ammResolved && h.walletYes + h.walletNo > 0n
+}
 
 /**
  * Settles from Pyth: the server fetches the first update in the observation window (it holds the
@@ -428,7 +594,7 @@ export async function settle(m: AmmMarket, owner: string): Promise<ChainTx> {
   try {
     const r = await fetch(`/api/pyth-update?feed=${m.feed}&t=${m.observationStart}`)
     const u = (await r.json()) as { binary?: string[]; publishTime?: number; error?: string }
-    if (!r.ok || !u.binary) return { ix: name, ok: false, error: u.error ?? `Price service answered ${r.status}.`, at }
+    if (!r.ok || !u.binary) return { ix: name, ok: false, error: rpcMessage(u.error ?? `Price service answered ${r.status}.`), at }
     if (u.publishTime == null || u.publishTime < m.observationStart)
       return { ix: name, ok: false, error: 'Pyth has no price for the observation window yet. Try again in a few seconds.', at }
     if (u.publishTime > m.observationEnd)
@@ -455,11 +621,11 @@ export async function settle(m: AmmMarket, owner: string): Promise<ChainTx> {
     built.forEach(({ tx, signers }) => signers.length && tx.sign(signers))
     const signed = await wallet.signAllTransactions(built.map((b) => b.tx))
     let sig = ''
+    const { lastValidBlockHeight } = await withRetry(() => conn.getLatestBlockhash())
     for (const tx of signed) {
-      const { blockhash, lastValidBlockHeight } = await withRetry(() => conn.getLatestBlockhash())
       sig = await withRetry(() => conn.sendRawTransaction(tx.serialize()))
-      const res = await withRetry(() => conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed'))
-      if (res.value.err) {
+      const res = await confirm(sig, tx.message.recentBlockhash, lastValidBlockHeight)
+      if (res.err) {
         const logs = (await conn.getTransaction(sig, { maxSupportedTransactionVersion: 0 }))?.meta?.logMessages ?? []
         const d = decodeCovenantError({ logs })
         return { ix: name, ok: false, sig, error: d.message ? `${d.name}: ${d.message}` : d.name, at }

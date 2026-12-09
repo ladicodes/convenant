@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { loadAmmMarket, loadAmmMarkets, loadHolding, type AmmHolding, type AmmMarket } from '../lib/amm-core'
+import { rpcMessage } from '../lib/chain'
 
 type Load<T> = { state: 'loading' } | { state: 'error'; message: string } | ({ state: 'ok' } & T)
 
@@ -19,7 +20,7 @@ export function useAmmMarkets(tick = 0): Load<{ now: number; markets: AmmMarket[
         .then((r) => alive && setS({ state: 'ok', ...r }))
         .catch((e) => {
           cache = null
-          if (alive) setS((p) => (p.state === 'ok' ? p : { state: 'error', message: (e as Error).message }))
+          if (alive) setS((p) => (p.state === 'ok' ? p : { state: 'error', message: rpcMessage((e as Error).message) }))
         })
     run(tick > 0)
     const t = window.setInterval(() => run(true), 15000)
@@ -39,7 +40,7 @@ export function useAmmMarket(address: string, tick = 0): Load<{ now: number; mar
     const run = () =>
       loadAmmMarket(address)
         .then((r) => alive && setS({ state: 'ok', ...r }))
-        .catch((e) => alive && setS((p) => (p.state === 'ok' ? p : { state: 'error', message: (e as Error).message })))
+        .catch((e) => alive && setS((p) => (p.state === 'ok' ? p : { state: 'error', message: rpcMessage((e as Error).message) })))
     run()
     const t = window.setInterval(run, 10000)
     return () => {

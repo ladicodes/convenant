@@ -131,7 +131,9 @@ export function TVChart(p: {
       axisLabelVisible: true,
       title: 'strike',
     })
-    chart.timeScale().setVisibleLogicalRange({ from: candles.length - 150, to: candles.length + blanks.length })
+    // On a phone the whole run to the deadline squeezes candles to slivers: start on the last hour.
+    if (el.clientWidth < 600) chart.timeScale().setVisibleLogicalRange({ from: candles.length - 60, to: candles.length + 12 })
+    else chart.timeScale().setVisibleLogicalRange({ from: candles.length - 150, to: candles.length + blanks.length })
 
     let dead = false
     const place = () => {
@@ -183,7 +185,7 @@ export function TVChart(p: {
   }, [live]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // zoom around the newest candle; mouse wheel, pinch, drag and the +/- keys also work
-  const [range, setRange] = useState<string>('deadline')
+  const [range, setRange] = useState<string>(() => (typeof window !== 'undefined' && window.innerWidth < 600 ? '1h' : 'deadline'))
   const zoom = (f: number) => {
     const ts = chartRef.current?.timeScale()
     const r = ts?.getVisibleLogicalRange()

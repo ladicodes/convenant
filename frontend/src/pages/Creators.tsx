@@ -8,6 +8,7 @@ import { Icon } from '../components/Icon'
 import { useCellsIn } from '../lib/motion'
 import { useDevWallet } from '../lib/wallet'
 
+import { ASSETS, CLOSE_BEFORE_DEADLINE, STRIKE, type Asset } from '../devnet/CreateAmm'
 const CreateAmm = lazy(() => import('../devnet/CreateAmm'))
 const DevnetReserves = lazy(() => import('../devnet/DevnetReserves'))
 const DevnetBlinkMaker = lazy(() => import('../devnet/DevnetBlinkMaker'))
@@ -20,7 +21,8 @@ const DEADLINES = [
   { k: '7d', s: 7 * 86400 },
 ]
 const RATES = ['0.05', '0.10', '0.25', '0.50']
-const SETS = ['50', '100', '250', '500']
+const TOKENS = ['100', '200', '500', '1000']
+const hhmmUtc = (ms: number) => new Date(ms).toUTCString().slice(17, 22)
 
 export function Creators() {
   const cellBox = useRef<HTMLDivElement>(null)
@@ -32,10 +34,15 @@ export function Creators() {
   const creator = WALLETS.creator
   const mine = c.markets().filter((m) => m.creator === creator && m.guarantee)
 
-  const [q, setQ] = useState('SOL closes above $250 on Dec 9?')
+  const [asset, setAsset] = useState<Asset>('SOL')
+  const [strike, setStrike] = useState(STRIKE.SOL)
   const [dl, setDl] = useState(1)
-  const [sets, setSets] = useState('100')
+  const [sets, setSets] = useState('200')
   const [rate, setRate] = useState('0.10')
+  // Pyth is read 40 s after trading closes, which is CLOSE_BEFORE_DEADLINE before results are due
+  const readAt = Date.now() + (Math.max(420, DEADLINES[dl].s - CLOSE_BEFORE_DEADLINE) + 40) * 1000
+  const strikeN = Number(strike)
+  const q = `${asset} at or above $${strikeN > 0 ? strikeN.toLocaleString('en-US') : '—'} at ${hhmmUtc(readAt)} UTC?`
 
   let err = ''
   let cap = 0n
@@ -45,7 +52,7 @@ export function Creators() {
     if (!/^\d{1,7}$/.test(sets) || BigInt(sets) === 0n) throw new Error('ZeroAmount')
     rateBase = toBase(rate)
     if (rateBase === 0n) throw new Error('ZeroAmount')
-    cap = BigInt(sets) * 2n
+    cap = BigInt(sets)
     reserve = cap * rateBase
   } catch (e) {
     err = (e as Error).message
@@ -56,7 +63,9 @@ export function Creators() {
     0n,
   )
   const released = mine.filter((m) => m.guarantee!.status === 'RELEASED').length
-  const triggered = mine.filter((m) => m.guarantee!.status === 'TRIGGERED').length
+  const triggered = mine.filter(
+    (m) => m.guarantee!.status === 'TRIGGERED' || (m.guarantee!.status === 'ACTIVE' && m.status !== 'FINALIZED' && now >= m.deadline),
+  ).length
   const paid = mine.reduce((s, m) => s + m.guarantee!.claimed, 0n)
   const cells = Math.min(200, Number(cap))
 
@@ -84,10 +93,31 @@ export function Creators() {
               <span className="muted">3 choices</span>
             </div>
 
-            <label className="cr-field">
-              <span>Market question</span>
-              <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={90} />
-            </label>
+            <div className="cr-field">
+              <span>Yes if Pyth price at or above</span>
+              <div className="acq-quick">
+                {ASSETS.map((a) => (
+                  <button
+                    type="button"
+                    key={a}
+                    aria-pressed={asset === a}
+                    onClick={() => {
+                      setAsset(a)
+                      setStrike(STRIKE[a])
+                    }}
+                  >
+                    {a}
+                  </button>
+                ))}
+              </div>
+              <input
+                className="cr-small"
+                inputMode="decimal"
+                value={strike}
+                onChange={(e) => setStrike(e.target.value.replace(/[^\d.]/g, ''))}
+                aria-label="Strike price in USD"
+              />
+            </div>
 
             <div className="cr-field">
               <span>Settlement deadline</span>
@@ -101,9 +131,9 @@ export function Creators() {
             </div>
 
             <div className="cr-field">
-              <span>Complete sets</span>
+              <span>Tokens you cover</span>
               <div className="acq-quick">
-                {SETS.map((x) => (
+                {TOKENS.map((x) => (
                   <button type="button" key={x} aria-pressed={sets === x} onClick={() => setSets(x)}>
                     {x}
                   </button>
@@ -114,12 +144,12 @@ export function Creators() {
                 inputMode="numeric"
                 value={sets}
                 onChange={(e) => setSets(e.target.value.replace(/\D/g, ''))}
-                aria-label="Complete sets"
+                aria-label="Tokens you cover"
               />
             </div>
 
             <div className="cr-field">
-              <span>Paid per unit if late</span>
+              <span>Paid per covered token if late</span>
               <div className="acq-quick">
                 {RATES.map((x) => (
                   <button type="button" key={x} aria-pressed={rate === x} onClick={() => setRate(x)}>
@@ -132,7 +162,7 @@ export function Creators() {
                 inputMode="decimal"
                 value={rate}
                 onChange={(e) => setRate(e.target.value.replace(/[^\d.]/g, ''))}
-                aria-label="Rate per unit"
+                aria-label="Paid per covered token"
               />
             </div>
           </section>
@@ -145,14 +175,14 @@ export function Creators() {
             </div>
             <span className={`cr-big num ${err ? 'late-text' : 'seal-text'}`}>{err ? '—' : fmt(reserve)}</span>
             <span className="mono muted cr-eq">
-              {err ? `Rejected · ${err}` : `${cap} eligible units × ${fmt(rateBase)}`}
+              {err ? `Rejected · ${err}` : `${cap} coverable Yes/No tokens × ${fmt(rateBase)}`}
             </span>
             <div className="cr-cells" aria-hidden ref={cellBox}>
               {Array.from({ length: cells }, (_, i) => (
                 <i key={i} />
               ))}
             </div>
-            {cap > 200n && <span className="mono muted cr-more">+{(cap - 200n).toString()} more units</span>}
+            {cap > 200n && <span className="mono muted cr-more">+{(cap - 200n).toString()} more tokens</span>}
             <ul className="cr-outcomes">
               <li>
                 <Icon name="check" size={14} />
@@ -162,11 +192,11 @@ export function Creators() {
               </li>
               <li className="late">
                 <Icon name="x" size={14} />
-                <span>Misses the deadline · paid out to holders, YES and NO</span>
+                <span>Misses the deadline · paid to covered holders, Yes and No</span>
               </li>
             </ul>
             <Suspense fallback={<span className="sk" style={{ height: 48, borderRadius: 999 }} />}>
-              <CreateAmm sets={err ? 0n : BigInt(sets)} rate={err ? 0n : rateBase} deadlineIn={DEADLINES[dl].s} />
+              <CreateAmm cap={err ? 0n : cap} rate={err ? 0n : rateBase} deadlineIn={DEADLINES[dl].s} asset={asset} strike={strike} />
             </Suspense>
           </section>
 
@@ -181,21 +211,22 @@ export function Creators() {
                 <span className="dot" />
                 Guarantee active
               </span>
-              <b className="cr-pv-q">{q || 'Your market question'}</b>
+              <b className="cr-pv-q">{q}</b>
               <div className="md-promise seal">
                 <span className="dot" />
                 <span>
-                  If there is no result in <b>{DEADLINES[dl].k}</b>, you get <b>+{err ? '—' : fmt(rateBase)}</b> per
-                  unit, YES or NO.
+                  If there is no result in <b>{DEADLINES[dl].k}</b>, every covered token gets <b>+{err ? '—' : fmt(rateBase)}</b>,
+                  Yes or No.
                 </span>
               </div>
               <span className="mono muted">
                 Deadline in {clock(DEADLINES[dl].s)} · {err ? '—' : fmt(reserve)} locked
               </span>
               <div className="bl-btns">
-                <span className="bl-yes">YES · 0.50</span>
-                <span className="bl-no">NO · 0.50</span>
+                <span className="bl-yes">Yes · 50¢</span>
+                <span className="bl-no">No · 50¢</span>
               </div>
+              <span className="muted cr-pv-foot">Opening price on the Predict pm-AMM; trading moves it along the curve.</span>
             </div>
           </section>
         </div>
@@ -231,7 +262,7 @@ export function Creators() {
                       <span className="cr-row-main">
                         <b>{m.question}</b>
                         <span className="cr-row-meta">
-                          <GuaranteeTag status={g.status} />
+                          <GuaranteeTag status={g.status} missed={m.status !== 'FINALIZED' && now >= m.deadline} />
                           <span className="mono muted">deadline {relTime(m.deadline, now)}</span>
                         </span>
                       </span>

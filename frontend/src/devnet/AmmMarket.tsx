@@ -7,26 +7,32 @@ import {
   ONE,
   SwapDirection,
   ammBenefit,
+  claimLpResiduals,
   collect,
   collectFees,
   cover,
   expire,
   feeBalance,
+  hasSomethingToCollect,
   quote,
   releaseReserve,
   settle,
   trade,
+  withdrawLiquidity,
   type AmmMarket as M,
 } from '../lib/amm-core'
 import type { ChainTx } from '../lib/devnet-core'
 import { Icon } from '../components/Icon'
 import { NotFound } from '../pages/NotFound'
 import { useAmmMarket, useHolding, useNow } from './ammHooks'
+import { AmmPrice } from './AmmPrice'
 
 const utc = (s: number) => new Date(s * 1000).toUTCString().slice(5, 25) + ' UTC'
 const hhmm = (s: number) => new Date(s * 1000).toUTCString().slice(17, 22)
 const rel = (t: number, now: number) => (t > now ? `in ${clock(t - now)}` : `${clock(now - t)} ago`)
 const cents = (p: number | null) => (p === null ? '—' : `${Math.round(p * 100)}¢`)
+/** On-chain names are free text: "SOL >= $100000" reads better as "SOL >= $100,000". */
+export const marketName = (n: string) => n.replace(/\$(\d{4,})(?![\d,])/g, (_, d: string) => '$' + Number(d).toLocaleString('en-US'))
 const pct = (a: bigint, b: bigint) => (b > 0n ? Math.min(100, Number((a * 10000n) / b) / 100) : 0)
 /** "12.5" -> 12_500_000n base units (6 decimals). */
 const parseAmount = (v: string) => {
@@ -43,7 +49,7 @@ export function ammPhaseLabel(m: M, now: number): { text: string; tone: string }
   return { text: 'Trading', tone: 'open' }
 }
 
-type Busy = null | 'trade' | 'cover' | 'uncover' | 'settle' | 'expire' | 'collect' | 'release' | 'fees'
+type Busy = null | 'trade' | 'cover' | 'uncover' | 'settle' | 'expire' | 'collect' | 'release' | 'fees' | 'lp'
 
 /** A pm-AMM market wrapped by Covenant: trade on the curve, cover tokens, settle from Pyth, collect. */
 export default function AmmMarket() {
@@ -102,6 +108,9 @@ export default function AmmMarket() {
   const yesP = m.yesPrice
   const noP = yesP === null ? null : 1 - yesP
   const covered = h ? h.coveredYes + h.coveredNo : 0n
+  /** Tokens still in Covenant's escrow (0 once withdrawn after the result). */
+  const escrowed = h && !h.tokensWithdrawn ? covered : 0n
+  const settled = m.status === 'finalized' || m.ammResolved
   const capLeft = m.maxCovered - m.coveredTotal
   const missed = now >= m.deadline && m.status === 'open'
   const canSettle = m.status === 'open' && now >= m.observationStart && now < m.deadline
@@ -126,8 +135,14 @@ export default function AmmMarket() {
     {
       k: 'Pyth price is read',
       when: `${utc(m.observationStart)} – ${hhmm(m.observationEnd)}`,
-      sub: now < m.observationStart ? rel(m.observationStart, now) : now <= m.observationEnd ? 'reading now' : 'window closed',
-      st: now < m.cutoff ? 'next' : now <= m.observationEnd ? 'now' : 'done',
+      sub: settled
+        ? `read ${m.settledAt ? hhmm(m.settledAt) + ' UTC' : ''}: $${m.settlementPrice?.toFixed(2) ?? '—'}`
+        : now < m.observationStart
+          ? rel(m.observationStart, now)
+          : now <= m.observationEnd
+            ? 'reading now'
+            : 'window closed',
+      st: settled ? 'done' : now < m.cutoff ? 'next' : now <= m.observationEnd ? 'now' : 'done',
     },
     {
       k: 'Results due',
@@ -154,7 +169,7 @@ export default function AmmMarket() {
             pm-AMM market <Icon name="arrowUpRight" size={12} />
           </a>
         </div>
-        <h1 className="dv-h1">{m.name}</h1>
+        <h1 className="dv-h1">{marketName(m.name)}</h1>
         <p className="muted" style={{ marginTop: -8 }}>
           Settles Yes if Pyth {m.asset}/USD ≥ ${m.threshold.toLocaleString('en-US')} at {hhmm(m.observationStart)} UTC. Resolved by
           Covenant from Pyth: no one can pick the winner.
@@ -166,6 +181,7 @@ export default function AmmMarket() {
             <b className="num">
               {cents(yesP)} <small>· {cents(noP)}</small>
             </b>
+            {m.ammResolved && <small className="muted">resolved {m.outcome === 'yes' ? 'Yes' : 'No'}: winners pay 1.00</small>}
             <span className="dv-bar" aria-hidden>
               <i style={{ width: `${(yesP ?? 0) * 100}%` }} />
             </span>
@@ -175,16 +191,18 @@ export default function AmmMarket() {
             <b className="num">{m.cutoff > now ? clock(m.cutoff - now) : hhmm(m.cutoff) + ' UTC'}</b>
           </div>
           <div className="dv-kpi">
-            <span>{m.status === 'finalized' ? 'Settled' : missed || m.status === 'expired' ? 'Deadline missed' : 'Results due in'}</span>
+            <span>
+              {m.status === 'finalized' ? `Settled ${m.outcome === 'yes' ? 'Yes' : 'No'} from Pyth` : missed || m.status === 'expired' ? 'Deadline missed by' : 'Results due in'}
+            </span>
             <b className={`num ${missed || m.status === 'expired' ? 'late-text' : ''}`}>
-              {m.status === 'finalized' ? hhmm(m.deadline) + ' UTC' : clock(Math.abs(m.deadline - now))}
+              {m.status === 'finalized' ? (m.settledAt ? hhmm(m.settledAt) : hhmm(m.deadline)) + ' UTC' : clock(Math.abs(m.deadline - now))}
             </b>
           </div>
           <div className="dv-kpi">
             <span>Reserve · covered</span>
             <b className="num">
               {fmtTest(m.fundedReserve)}
-              <small> · {fmtTest(m.coveredTotal)} tokens</small>
+              <small className="dv-kpi-sub"> · {fmtTest(m.coveredTotal)} covered</small>
             </b>
             <span className="dv-bar seal" aria-hidden>
               <i style={{ width: `${pct(m.coveredTotal, m.maxCovered)}%` }} />
@@ -194,6 +212,7 @@ export default function AmmMarket() {
 
         <div className="dv-layout">
           <div className="dv-left">
+            <AmmPrice m={m} now={now} tick={w.tick} />
             <section className="pf-card dv-panel">
               <div className="lb-fh">
                 <b>How you’re paid</b>
@@ -323,7 +342,7 @@ export default function AmmMarket() {
                   </div>
                   <div>
                     <dt>Covered</dt>
-                    <dd className="num seal-text">{h ? fmtTest(covered) : '…'}</dd>
+                    <dd className="num seal-text">{h ? fmtTest(escrowed) : '…'}</dd>
                   </div>
                 </dl>
               )}
@@ -335,14 +354,14 @@ export default function AmmMarket() {
               <div className="dv-actions">
                 {m.phase === 'open' && (
                   <>
-                    <div className="dv-presets" role="tablist" aria-label="Buy or sell">
+                    <div className="dv-presets dv-two" role="tablist" aria-label="Buy or sell">
                       {(['buy', 'sell'] as const).map((x) => (
                         <button key={x} className={mode === x ? 'on' : ''} onClick={() => setMode(x)}>
                           {x === 'buy' ? 'Buy' : 'Sell'}
                         </button>
                       ))}
                     </div>
-                    <div className="dv-presets" role="tablist" aria-label="Outcome">
+                    <div className="dv-presets dv-two" role="tablist" aria-label="Outcome">
                       <button className={side === 'yes' ? 'on' : ''} onClick={() => setSide('yes')}>
                         Yes {cents(yesP)}
                       </button>
@@ -350,7 +369,7 @@ export default function AmmMarket() {
                         No {cents(noP)}
                       </button>
                     </div>
-                    <label className="dv-qty">
+                    <label className="dv-amt">
                       <span>{mode === 'buy' ? 'Spend (cUSD)' : `Sell (${side === 'yes' ? 'Yes' : 'No'} tokens)`}</span>
                       <input
                         className="num dv-input"
@@ -385,7 +404,7 @@ export default function AmmMarket() {
 
                     <div className="dv-cover">
                       <b>Cover</b>
-                      <span className="muted">
+                      <span className="muted dv-cover-note">
                         Lock tokens to earn +{fmtTest(ammBenefit(ONE, m.benefitPerToken, 6))} each if the result is late. {fmtTest(capLeft)} cover left.
                       </span>
                       {h && h.walletYes + h.walletNo > 0n && (
@@ -396,8 +415,8 @@ export default function AmmMarket() {
                             run('cover', () => cover(m, w.address!, y, n))
                           }, 'seal', capLeft <= 0n)
                       )}
-                      {covered > 0n && (
-                        btn('uncover', `Uncover ${fmtTest(covered)}`, () => run('uncover', () => cover(m, w.address!, h!.coveredYes, h!.coveredNo, true)))
+                      {escrowed > 0n && (
+                        btn('uncover', `Uncover ${fmtTest(escrowed)}`, () => run('uncover', () => cover(m, w.address!, h!.coveredYes, h!.coveredNo, true)))
                       )}
                     </div>
                   </>
@@ -433,10 +452,14 @@ export default function AmmMarket() {
                     {m.status === 'expired' && covered > 0n && !h.benefitClaimed && (
                       <p className="dv-note seal-text">You’re owed {fmtTest(ammBenefit(covered, m.benefitPerToken, 6))} cUSD for being covered.</p>
                     )}
-                    {!m.ammResolved && covered > 0n && (
+                    {!m.ammResolved && escrowed > 0n && (
                       <p className="muted dv-note">Winnings unlock once the pm-AMM is resolved from Pyth.</p>
                     )}
-                    {btn('collect', 'Collect everything owed', () => run('collect', () => collect(m, w.address!, h)), 'go')}
+                    {hasSomethingToCollect(m, h)
+                      ? btn('collect', 'Collect everything owed', () => run('collect', () => collect(m, w.address!, h)), 'go')
+                      : h.hasPosition || h.lpShares > 0n
+                        ? <p className="muted dv-note ok-text">Nothing left to collect on this market.</p>
+                        : null}
                   </>
                 )}
                 {m.status === 'finalized' && m.guaranteeStatus === 'active' && (
@@ -444,6 +467,20 @@ export default function AmmMarket() {
                 )}
                 {m.status === 'expired' && m.releasedAmount === 0n && (
                   btn('release', 'Release unclaimable reserve to creator', () => run('release', () => releaseReserve(m, w.address!)))
+                )}
+                {h && h.lpShares > 0n && (!m.ammResolved || h.lpPending > 0n) && (
+                  <div className="dv-cover">
+                    <b>Your pool liquidity</b>
+                    <span className="muted dv-cover-note">
+                      You seeded {fmtTest(h.lpDeposited)} cUSD into the pm-AMM.{' '}
+                      {m.ammResolved
+                        ? `The market resolved ${m.outcome === 'yes' ? 'Yes' : 'No'}: the pool released ${fmtTest(h.lpPendingYes)} Yes + ${fmtTest(h.lpPendingNo)} No to you. Claiming pays the ${m.outcome === 'yes' ? 'Yes' : 'No'} tokens out in cUSD; the losing side is worth nothing.`
+                        : 'Withdraw it as Yes + No tokens before the result; they pay out like any other tokens.'}
+                    </span>
+                    {m.ammResolved
+                      ? btn('lp', `Claim ${fmtTest(m.outcome === 'yes' ? h.lpPendingYes : h.lpPendingNo)} cUSD from the pool`, () => run('lp', () => claimLpResiduals(m, w.address!)))
+                      : btn('lp', 'Withdraw liquidity', () => run('lp', () => withdrawLiquidity(m, w.address!, h.lpShares)))}
+                  </div>
                 )}
                 {(fees ?? 0n) > 0n && (
                   btn('fees', `Send ${fmtTest(fees!)} cUSD swap fees to creator`, () => run('fees', () => collectFees(m, w.address!)))

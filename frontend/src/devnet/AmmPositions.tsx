@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ammBenefit, loadAmmPositions } from '../lib/amm-core'
 import { fmtTest, useDevWallet } from '../lib/wallet'
 import { useAmmMarkets } from './ammHooks'
+import { marketName } from './AmmMarket'
 
 type Row = Awaited<ReturnType<typeof loadAmmPositions>>[number]
 
@@ -43,7 +44,7 @@ export default function AmmPositions() {
             const owed = m && m.status === 'expired' && !r.benefitClaimed ? ammBenefit(r.yes + r.no, m.benefitPerToken, 6) : 0n
             return (
               <li key={r.cover} className={owed > 0n ? 'late' : 'ok'}>
-                {m ? <Link to={`/amm/${m.address}`}>{m.name}</Link> : <span className="mono">{r.cover.slice(0, 8)}…</span>}
+                {m ? <Link to={`/amm/${m.address}`}>{marketName(m.name)}</Link> : <span className="mono">{r.cover.slice(0, 8)}…</span>}
                 <span className="num">
                   {fmtTest(r.yes)} Yes · {fmtTest(r.no)} No covered
                 </span>

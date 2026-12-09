@@ -5,13 +5,15 @@
  *   GET  /api/pyth-update?feed=<hex>&t=<unix>   first Pyth update at or after t (holds PYTH_API_KEY)
  *   GET  /api/actions/devnet/<market>           Solana Action metadata for a devnet market (Blink)
  *   POST /api/actions/devnet/<market>?sets=<n>  unsigned acquire_sets transaction for the caller
+ *   GET  /api/actions/amm/<pmMarket>            Solana Action metadata for a pm-AMM market (Blink)
+ *   POST /api/actions/amm/<pmMarket>?side=yes|no&amount=<cUSD>  unsigned pm-AMM buy for the caller
  *   GET  /actions.json                          maps site links to the action endpoints
  *   POST /api/faucet {wallet}                   mints test cUSD to a wallet (holds FAUCET_SECRET_KEY)
  *
  * Secrets never reach the browser: PYTH_API_KEY and FAUCET_SECRET_KEY are read from the server environment only.
  */
 import { AnchorProvider, Program } from '@anchor-lang/core'
-import { Connection, Keypair, PublicKey, Transaction } from '@solana/web3.js'
+import { ComputeBudgetProgram, Connection, Keypair, PublicKey, Transaction, TransactionMessage, VersionedTransaction } from '@solana/web3.js'
 import {
   createAssociatedTokenAccountIdempotentInstruction,
   createMintToInstruction,
@@ -19,6 +21,7 @@ import {
 } from '@solana/spl-token'
 import { idl, type Covenant } from '../src/lib/covenant-sdk/index'
 import { buildAcquireSetsIx, type MarketRef } from '../src/lib/covenant-sdk/builders'
+import { DEVNET_CUSD, PM_PROTOCOL_DAO, SwapDirection, coverAddresses, parsePmMarket, pmAddresses, pmSwapIx } from '../src/lib/covenant-sdk/amm'
 
 type Env = { PYTH_API_KEY?: string; HERMES_URL?: string; RPC_URL?: string; FAUCET_SECRET_KEY?: string }
 
@@ -61,10 +64,21 @@ async function pythUpdate(url: URL, env: Env) {
   if (!env.PYTH_API_KEY)
     return json({ error: 'Settlement is not set up on this server: PYTH_API_KEY is missing.' }, 503)
   const base = (env.HERMES_URL || 'https://pyth.dourolabs.app/hermes').replace(/\/$/, '')
-  const r = await fetch(`${base}/v2/updates/price/${t}?ids%5B%5D=${feed}&encoding=base64&parsed=true`, {
-    headers: { Authorization: `Bearer ${env.PYTH_API_KEY}` },
-  })
-  if (!r.ok) return json({ error: `Pyth Hermes answered ${r.status}` }, 502)
+  // Hermes occasionally drops a connection or answers 5xx/429; retry briefly before giving up
+  let r: Response | null = null
+  for (let i = 0; i < 3; i++) {
+    try {
+      r = await fetch(`${base}/v2/updates/price/${t}?ids%5B%5D=${feed}&encoding=base64&parsed=true`, {
+        headers: { Authorization: `Bearer ${env.PYTH_API_KEY}` },
+      })
+      if (r.ok || (r.status < 500 && r.status !== 429)) break
+    } catch {
+      r = null
+    }
+    await new Promise((res) => setTimeout(res, 800 * (i + 1)))
+  }
+  if (!r) return json({ error: 'Could not reach Pyth Hermes. Try again in a few seconds.' }, 502)
+  if (!r.ok) return json({ error: `Pyth Hermes answered ${r.status}. Try again in a few seconds.` }, 502)
   const d = (await r.json()) as {
     binary: { data: string[] }
     parsed?: { price: { price: string; expo: number; publish_time: number }; metadata?: { prev_publish_time?: number } }[]
@@ -161,6 +175,131 @@ async function action(url: URL, req: Request, env: Env) {
   )
 }
 
+// ---- pm-AMM Blink ----
+const AMM_AMOUNTS = [10, 25]
+const ata = (mint: PublicKey, owner: PublicKey) => getAssociatedTokenAddressSync(mint, owner, true)
+
+async function readAmm(env: Env, address: string) {
+  const { program, conn } = chain(env)
+  const pm = new PublicKey(address)
+  const c = coverAddresses(pm, program.programId)
+  const [cover, market] = await conn.getMultipleAccountsInfo([c.cover, pm], 'confirmed')
+  if (!cover || !market) throw new Error('not found')
+  const a = program.coder.accounts.decode('ammCover', cover.data)
+  const p = parsePmMarket(Buffer.from(market.data))
+  const now = Math.floor(Date.now() / 1000)
+  const benefit = Number(a.benefitPerToken.toString()) / 1e6
+  return {
+    pm,
+    ammMarketId: BigInt(a.ammMarketId.toString()),
+    name: p.name.replace(/\$(\d{4,})(?![\d,])/g, (_: string, d: string) => '$' + Number(d).toLocaleString('en-US')),
+    yesPrice: p.yesPrice,
+    open: 'open' in (a.status as object) && now < Number(a.participationCutoff.toString()),
+    benefit,
+    reserve: Number(a.fundedReserve.toString()) / 1e6,
+  }
+}
+
+/** Buy ixs for `who`; the same ones the market page sends. */
+function ammBuyIxs(ammMarketId: bigint, who: PublicKey, yes: boolean, amountIn: bigint, minOutput: bigint, programId: PublicKey) {
+  const p = pmAddresses(ammMarketId)
+  return [
+    ComputeBudgetProgram.setComputeUnitLimit({ units: 1_000_000 }),
+    createAssociatedTokenAccountIdempotentInstruction(who, ata(p.yesMint, who), who, p.yesMint),
+    createAssociatedTokenAccountIdempotentInstruction(who, ata(p.noMint, who), who, p.noMint),
+    createAssociatedTokenAccountIdempotentInstruction(who, ata(DEVNET_CUSD, PM_PROTOCOL_DAO), PM_PROTOCOL_DAO, DEVNET_CUSD),
+    pmSwapIx(
+      { ammMarketId, collateralMint: DEVNET_CUSD },
+      {
+        signer: who,
+        userCollateral: ata(DEVNET_CUSD, who),
+        userYes: ata(p.yesMint, who),
+        userNo: ata(p.noMint, who),
+        daoCollateral: ata(DEVNET_CUSD, PM_PROTOCOL_DAO),
+        direction: yes ? SwapDirection.UsdcToYes : SwapDirection.UsdcToNo,
+        amountIn,
+        minOutput,
+      },
+      programId,
+    ),
+  ]
+}
+
+async function ammAction(url: URL, req: Request, env: Env) {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: ACTION_HEADERS })
+  const address = url.pathname.split('/').pop() ?? ''
+  let m
+  try {
+    m = await readAmm(env, address)
+  } catch {
+    return json({ message: 'No Covenant pm-AMM market at that address on devnet.' }, 404, ACTION_HEADERS)
+  }
+  const cents = (p: number | null) => (p === null ? '' : ` · ${Math.round(p * 100)}¢`)
+  if (req.method === 'GET')
+    return json(
+      {
+        type: 'action',
+        icon: `${url.origin}/blink.png`,
+        title: m.name,
+        description: `Trade on the Predict pm-AMM; Pyth settles it through Covenant. Cover your tokens on Covenant before trading closes and each gets +${m.benefit.toFixed(2)} cUSD from a ${m.reserve.toFixed(2)} cUSD reserve if the result is late. Devnet.`,
+        label: 'Buy',
+        disabled: !m.open,
+        ...(m.open ? {} : { error: { message: 'Trading is closed for this market.' } }),
+        links: {
+          actions: AMM_AMOUNTS.flatMap((n) => [
+            { type: 'transaction', label: `Yes ${n} cUSD${cents(m.yesPrice)}`, href: `${url.pathname}?side=yes&amount=${n}` },
+            { type: 'transaction', label: `No ${n} cUSD${cents(m.yesPrice === null ? null : 1 - m.yesPrice)}`, href: `${url.pathname}?side=no&amount=${n}` },
+          ]),
+        },
+      },
+      200,
+      ACTION_HEADERS,
+    )
+  if (req.method !== 'POST') return json({ message: 'Method not allowed' }, 405, ACTION_HEADERS)
+  const side = url.searchParams.get('side')
+  const amount = Number(url.searchParams.get('amount'))
+  if ((side !== 'yes' && side !== 'no') || !(amount > 0 && amount <= 1000))
+    return json({ message: 'Use ?side=yes|no&amount=<1..1000 cUSD>.' }, 400, ACTION_HEADERS)
+  let account: PublicKey
+  try {
+    account = new PublicKey(((await req.json()) as { account?: string }).account ?? '')
+  } catch {
+    return json({ message: 'Send the buyer as { "account": "<base58>" }.' }, 400, ACTION_HEADERS)
+  }
+  if (!m.open) return json({ message: 'Trading is closed for this market.' }, 400, ACTION_HEADERS)
+  const { program, conn } = chain(env)
+  const amountIn = BigInt(Math.round(amount * 1e6))
+  const yes = side === 'yes'
+  // Quote by simulating the swap, then guard the real one with 3% slippage.
+  const p = pmAddresses(m.ammMarketId)
+  const out = ata(yes ? p.yesMint : p.noMint, account)
+  const before = await conn.getTokenAccountBalance(out).then((b) => BigInt(b.value.amount)).catch(() => 0n)
+  const sim = await conn.simulateTransaction(
+    new VersionedTransaction(
+      new TransactionMessage({ payerKey: account, recentBlockhash: PublicKey.default.toBase58(), instructions: ammBuyIxs(m.ammMarketId, account, yes, amountIn, 0n, program.programId) }).compileToV0Message(),
+    ),
+    { sigVerify: false, replaceRecentBlockhash: true, commitment: 'confirmed', accounts: { encoding: 'base64', addresses: [out.toBase58()] } },
+  )
+  if (sim.value.err || !sim.value.accounts?.[0]) {
+    const why = (sim.value.logs ?? []).find((l) => /insufficient|Error Message/i.test(l))
+    return json({ message: why ? `This buy would fail: ${why.split('Error Message:').pop()?.trim()}` : 'This buy would fail. Do you have enough cUSD and devnet SOL?' }, 400, ACTION_HEADERS)
+  }
+  const got = Buffer.from(sim.value.accounts[0].data[0], 'base64').readBigUInt64LE(64) - before
+  const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash()
+  const tx = new Transaction({ feePayer: account, blockhash, lastValidBlockHeight }).add(
+    ...ammBuyIxs(m.ammMarketId, account, yes, amountIn, (got * 97n) / 100n, program.programId),
+  )
+  return json(
+    {
+      type: 'transaction',
+      transaction: tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64'),
+      message: `Bought about ${(Number(got) / 1e6).toFixed(2)} ${yes ? 'Yes' : 'No'} for ${amount} cUSD. Cover them on Covenant to be paid if the result is late.`,
+    },
+    200,
+    ACTION_HEADERS,
+  )
+}
+
 /** Returns a response for the routes above, or null so the caller falls through to the app. */
 // ---- Test cUSD faucet ----
 const CUSD = new PublicKey('BawPbCF2jXJ2qWJB7WzhafFgtiGQEcARAJcHpVA8FW7b')
@@ -205,9 +344,16 @@ export async function handle(req: Request, env: Env): Promise<Response | null> {
     if (url.pathname === '/api/pyth-update') return await pythUpdate(url, env)
     if (url.pathname === '/api/faucet') return await faucet(req, env)
     if (url.pathname.startsWith('/api/actions/devnet/')) return await action(url, req, env)
+    if (url.pathname.startsWith('/api/actions/amm/')) return await ammAction(url, req, env)
     if (url.pathname === '/actions.json')
       return json(
-        { rules: [{ pathPattern: '/devnet/*', apiPath: '/api/actions/devnet/*' }, { pathPattern: '/api/actions/**', apiPath: '/api/actions/**' }] },
+        {
+          rules: [
+            { pathPattern: '/amm/*', apiPath: '/api/actions/amm/*' },
+            { pathPattern: '/devnet/*', apiPath: '/api/actions/devnet/*' },
+            { pathPattern: '/api/actions/**', apiPath: '/api/actions/**' },
+          ],
+        },
         200,
         ACTION_HEADERS,
       )

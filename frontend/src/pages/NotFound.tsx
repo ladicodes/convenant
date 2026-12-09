@@ -8,17 +8,33 @@ export function NotFound({ what = 'page' }: { what?: 'page' | 'market' }) {
       <div className="wrap nf-inner">
         <div className="nf-top label">
           <span className="live-dot red" />
-          <span>404 · no evidence found</span>
+          <span>{what === 'market' ? 'Not found on devnet' : '404 · not found'}</span>
         </div>
         <div className="nf-digits num" aria-hidden>
           00:00:00
         </div>
         <h1>
-          This {what} missed <span className="serif">its deadline.</span>
+          {what === 'market' ? (
+            <>
+              No market <span className="serif">at this address.</span>
+            </>
+          ) : (
+            <>
+              This page <span className="serif">doesn’t exist.</span>
+            </>
+          )}
         </h1>
         <p className="muted">
-          Nothing settled at <code className="mono">{pathname}</code>. No reserve backs this address, so there is nothing to
-          claim here.
+          {what === 'market' ? (
+            <>
+              Covenant has no market at <code className="mono">{pathname}</code> on devnet. Check the address, or pick one from
+              the markets list.
+            </>
+          ) : (
+            <>
+              There is nothing at <code className="mono">{pathname}</code>.
+            </>
+          )}
         </p>
         <div className="nf-ctas">
           <Link to={what === 'market' ? '/markets' : '/'} className="btn btn-primary">

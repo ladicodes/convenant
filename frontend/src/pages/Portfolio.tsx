@@ -10,6 +10,7 @@ import { balances, fmtTest, useDevWallet } from '../lib/wallet'
 
 const DevnetPositions = lazy(() => import('../devnet/DevnetPositions'))
 const AmmPositions = lazy(() => import('../devnet/AmmPositions'))
+const AmmPortfolio = lazy(() => import('../devnet/AmmPortfolio'))
 
 type Range = 'today' | '7d' | 'all'
 
@@ -137,6 +138,11 @@ export function Portfolio() {
               </div>
             </section>
 
+            {real ? (
+              <Suspense fallback={null}>
+                <AmmPortfolio part="history" />
+              </Suspense>
+            ) : (
             <section className="pf-card">
               <div className="lb-fh">
                 <b>History</b>
@@ -157,9 +163,16 @@ export function Portfolio() {
                 ))
               )}
             </section>
+            )}
           </div>
 
           <div className="pf-col">
+            {real ? (
+              <Suspense fallback={null}>
+                <AmmPortfolio part="summary" />
+              </Suspense>
+            ) : (
+            <>
             <section className="pf-card">
               <div className="lb-fh">
                 <b>Live positions</b>
@@ -215,6 +228,8 @@ export function Portfolio() {
                 How cover works
               </Link>
             </section>
+            </>
+            )}
           </div>
         </div>
         <Suspense fallback={null}>

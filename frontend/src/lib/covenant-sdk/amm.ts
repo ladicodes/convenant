@@ -149,6 +149,8 @@ const PM_IX = {
   swap: [248, 198, 158, 145, 225, 117, 135, 200],
   claimWinnings: [161, 215, 24, 59, 14, 236, 242, 221],
   resolveMarket: [155, 23, 80, 173, 46, 74, 23, 239],
+  withdrawLiquidity: [149, 158, 33, 185, 47, 243, 253, 31],
+  claimLpResiduals: [245, 137, 197, 230, 204, 93, 183, 28],
 } as const;
 
 export const SwapDirection = {
@@ -275,6 +277,97 @@ export function pmClaimWinningsIx(
   });
 }
 
+/**
+ * Burns LP shares for the pool's proportional YES + NO (pending residuals are claimed first).
+ * The pm-AMM rejects it once the market is resolved. Pass the position's raw `shares` for a full exit.
+ */
+export function pmWithdrawLiquidityIx(
+  m: PmMarketRef,
+  a: {
+    signer: PublicKey;
+    userYes: PublicKey;
+    userNo: PublicKey;
+    sharesToBurn: bigint;
+  }
+) {
+  const p = pmAddresses(m.ammMarketId);
+  const shares = Buffer.alloc(16);
+  shares.writeBigUInt64LE(a.sharesToBurn & ((1n << 64n) - 1n));
+  shares.writeBigUInt64LE(a.sharesToBurn >> 64n, 8);
+  return new TransactionInstruction({
+    programId: PM_AMM_PROGRAM_ID,
+    keys: [
+      w(a.signer, true),
+      w(p.market),
+      r(m.collateralMint),
+      w(p.yesMint),
+      w(p.noMint),
+      w(pmLpPositionPda(p.market, a.signer)),
+      w(a.userYes),
+      w(a.userNo),
+      r(TOKEN_PROGRAM_ID),
+    ],
+    data: Buffer.concat([Buffer.from(PM_IX.withdrawLiquidity), shares]),
+  });
+}
+
+/** Mints the LP's pending YES + NO residuals (released as liquidity decays). Allowed after resolution. */
+export function pmClaimLpResidualsIx(
+  m: PmMarketRef,
+  a: { signer: PublicKey; userYes: PublicKey; userNo: PublicKey }
+) {
+  const p = pmAddresses(m.ammMarketId);
+  return new TransactionInstruction({
+    programId: PM_AMM_PROGRAM_ID,
+    keys: [
+      r(a.signer, true),
+      w(p.market),
+      w(p.yesMint),
+      w(p.noMint),
+      w(pmLpPositionPda(p.market, a.signer)),
+      w(a.userYes),
+      w(a.userNo),
+      r(TOKEN_PROGRAM_ID),
+    ],
+    data: Buffer.from(PM_IX.claimLpResiduals),
+  });
+}
+
+/** Decodes a pm-AMM `LpPosition` account. `shares` is raw I80F48 bits. */
+export function parsePmLpPosition(data: Buffer) {
+  const u128 = (o: number) =>
+    data.readBigUInt64LE(o) + (data.readBigUInt64LE(o + 8) << 64n);
+  return {
+    owner: new PublicKey(data.subarray(8, 40)),
+    market: new PublicKey(data.subarray(40, 72)),
+    shares: u128(72),
+    collateralDeposited: data.readBigUInt64LE(88),
+    yesPerShareCheckpoint: u128(96),
+    noPerShareCheckpoint: u128(112),
+  };
+}
+
+/**
+ * YES and NO an LP can claim now with `claim_lp_residuals`: (cumulative - checkpoint) x shares,
+ * all I80F48, so the product carries 96 fractional bits. Accrual since the market's last update is
+ * not included, so this can be slightly low before resolution.
+ */
+export function pmPendingResiduals(
+  market: { cumYesPerShare: bigint; cumNoPerShare: bigint },
+  lp: {
+    shares: bigint;
+    yesPerShareCheckpoint: bigint;
+    noPerShareCheckpoint: bigint;
+  }
+) {
+  const owed = (cum: bigint, cp: bigint) =>
+    cum > cp ? ((cum - cp) * lp.shares) >> 96n : 0n;
+  return {
+    yes: owed(market.cumYesPerShare, lp.yesPerShareCheckpoint),
+    no: owed(market.cumNoPerShare, lp.noPerShareCheckpoint),
+  };
+}
+
 /** Direct pm-AMM resolve. Only the market authority (Covenant's PDA) can sign it; used to prove that. */
 export function pmResolveMarketIx(
   ammMarketId: bigint,
@@ -334,6 +427,8 @@ export function parsePmMarket(data: Buffer) {
   const reserveNo = u128(o + 32);
   o += 48;
   const lastAccrualTs = data.readBigInt64LE(o);
+  const cumYesPerShare = u128(o + 8);
+  const cumNoPerShare = u128(o + 24);
   o += 8 + 32 + 16;
   const totalLpShares = u128(o);
   o += 16;
@@ -341,9 +436,7 @@ export function parsePmMarket(data: Buffer) {
   const winningSide = data[o + 1]; // 0 unresolved, 1 YES, 2 NO
   const nameBytes = data.subarray(o + 3, o + 3 + 64);
   const end = nameBytes.indexOf(0);
-  const name = nameBytes
-    .subarray(0, end < 0 ? 64 : end)
-    .toString("utf8");
+  const name = nameBytes.subarray(0, end < 0 ? 64 : end).toString("utf8");
   const remaining = Number(endTs - lastAccrualTs);
   const lEff = i80f48ToNumber(lZero) * Math.sqrt(Math.max(remaining, 1));
   const yesPrice =
@@ -361,6 +454,8 @@ export function parsePmMarket(data: Buffer) {
     reserveYes,
     reserveNo,
     lastAccrualTs,
+    cumYesPerShare,
+    cumNoPerShare,
     totalLpShares,
     resolved,
     winningSide,

@@ -44,8 +44,8 @@ export function Landing() {
             <span className="ln"><span>you get paid.</span></span>
           </h1>
           <p className="reveal d2">
-            Market creators lock money behind their settlement deadline. Miss it, and every covered position is paid a
-            fixed amount from that reserve, whether you took Yes or No.
+            Markets trade on the Predict pm-AMM. Their creators lock money behind the settlement deadline. Miss it, and
+            every covered Yes or No token is paid a fixed amount from that reserve.
           </p>
           <div className="ctas reveal d3">
             <Link to="/markets" className="btn btn-primary">

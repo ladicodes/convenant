@@ -54,11 +54,16 @@ export function Markets() {
   return (
     <main ref={ref} className="page mk-page">
       <div className="mk-wrap">
-        <Featured />
         <Suspense fallback={<p className="muted">Reading devnet…</p>}>
           <AmmMarkets />
-          <DevnetMarkets />
         </Suspense>
+        <div className="mk-head mk-demo-head">
+          <div>
+            <h2>Demo market</h2>
+            <span className="muted">Simulated price feed and wallet: try the cover mechanics without devnet</span>
+          </div>
+        </div>
+        <Featured />
         <CreatorRow />
 
         <div className="mk-head">
@@ -90,9 +95,11 @@ export function Markets() {
           ))}
         </div>
         <p className="disclose muted">
-          Markets above are pre-created for the demo. Expired and finalized markets use past deadlines so both paths can be
-          shown live.
+          Demo markets above are simulated. Expired and finalized ones use past deadlines so both paths can be shown.
         </p>
+        <Suspense fallback={null}>
+          <DevnetMarkets />
+        </Suspense>
       </div>
     </main>
   )

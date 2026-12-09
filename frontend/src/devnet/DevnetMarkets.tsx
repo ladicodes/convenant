@@ -13,13 +13,13 @@ export default function DevnetMarkets() {
     <section className="dv-sec">
       <div className="mk-head">
         <div>
-          <h2>Live on devnet</h2>
+          <h2>Complete-set markets · devnet</h2>
           <span className="muted">
             Real accounts from program{' '}
             <a href={explorer(PROGRAM_ID)} target="_blank" rel="noreferrer" className="mono">
               {short(PROGRAM_ID, 4)}
             </a>
-            . Connect a wallet to act on them.
+            . The original model: buy 1 YES + 1 NO as a set, covered if late.
           </span>
         </div>
       </div>
